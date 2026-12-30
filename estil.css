@@ -1,0 +1,49 @@
+:root{--vermell:#c8414b;--fons:#fbf5f3;--text:#22201f;--gris:#6d6663;--linia:#eadfdc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
+#mapa{position:absolute;inset:0;background:#e8e4dc}
+#panell{position:absolute;z-index:5;top:12px;left:12px;bottom:12px;width:350px;display:flex;flex-direction:column;background:var(--fons);border-radius:14px;box-shadow:0 8px 30px #0003;overflow:hidden}
+#panell.plegat{bottom:auto}
+#panell.plegat #cos{display:none}
+header{display:flex;gap:10px;align-items:center;padding:12px;background:var(--vermell);color:#fff}
+header div{display:flex;flex-direction:column;flex:1}
+header span{font-size:12px;opacity:.9}
+header button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;min-width:36px;min-height:36px}
+#cos{flex:1;overflow:auto;padding:12px}
+.eines{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.boto,#capes button,select,input[type=search]{font:inherit;border:1px solid var(--linia);border-radius:9px;background:#fff;padding:8px 12px;color:inherit;cursor:pointer}
+.principal{background:var(--vermell);border-color:var(--vermell);color:#fff;font-weight:600}
+.filtres{display:flex;gap:6px}
+.filtres input{flex:1;min-width:0;cursor:text}
+.filtres select{padding:6px}
+#recompte{margin:8px 2px;color:var(--gris);font-size:13px}
+#llista{list-style:none;margin:0;padding:0}
+#llista button{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;background:#fff;border:1px solid var(--linia);border-radius:10px;padding:8px;margin-bottom:6px;cursor:pointer;color:inherit}
+#llista small{display:block;color:var(--gris)}
+.num{display:grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:6px;color:#fff;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px #0005;cursor:pointer}
+#buit{background:#fff;border:1px dashed #cbb;border-radius:10px;padding:4px 14px}
+.peu{margin-top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:var(--gris)}
+.enllac{background:none;border:0;padding:4px 0;color:var(--vermell);font:inherit;cursor:pointer;text-decoration:underline}
+h1{font-size:19px;margin:8px 0}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+dl div{background:#fff;border:1px solid var(--linia);border-radius:9px;padding:6px 10px}
+dt{font-size:12px;color:var(--gris)}
+dd{margin:0;font-weight:700}
+#perfil{width:100%;height:140px;background:#fff;border:1px solid var(--linia);border-radius:10px;touch-action:none}
+#perfil-info{font-size:13px;color:var(--gris)}
+#capes{position:absolute;z-index:4;right:54px;top:10px;display:flex;gap:6px}
+#capes button{box-shadow:0 2px 8px #0003;font-weight:600}
+#capes button[aria-pressed=true]{background:#22201f;color:#fff}
+.punt{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid var(--vermell);box-shadow:0 1px 6px #0008}
+dialog{border:0;border-radius:14px;max-width:min(420px,92vw);padding:20px;box-shadow:0 10px 40px #0005}
+dialog h2{margin-top:0}
+dialog label{display:block;margin:10px 0}
+progress{width:100%;accent-color:var(--vermell)}
+body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:12px;z-index:20;display:grid;place-items:center;border:3px dashed var(--vermell);border-radius:16px;background:#fffc;font-size:22px;font-weight:700;pointer-events:none}
+@media(max-width:700px){
+ #panell{top:auto;left:0;right:0;bottom:0;width:auto;height:52%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ #panell.plegat{height:auto}
+ #capes{right:auto;left:10px;top:calc(10px + env(safe-area-inset-top))}
+ input[type=search],select{font-size:16px}
+}

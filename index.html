@@ -1,7 +1,94 @@
 <!doctype html>
 <html lang="ca">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hello world</title>
-<h1>Hello world</h1>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8414b">
+<title>Cadí-Moixeró · Mapa de rutes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icona-192.png">
+<link rel="apple-touch-icon" href="icones/icona-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="estil.css">
+</head>
+<body>
+<div id="mapa"></div>
+
+<aside id="panell">
+  <header>
+    <button id="plega" aria-label="Mostra o amaga la llista">☰</button>
+    <div><strong>Cadí-Moixeró</strong><span>Rutes del Parc Natural</span></div>
+    <span id="estat" role="status"></span>
+  </header>
+
+  <div id="cos">
+    <section id="vista-llista">
+      <div class="eines">
+        <label class="boto principal">＋ Afegeix rutes
+          <input id="fitxers" type="file" multiple hidden>
+        </label>
+        <button id="obre-offline" class="boto">⤓ Sense dades</button>
+      </div>
+      <div class="filtres">
+        <input id="cerca" type="search" placeholder="Cerca ruta">
+        <select id="filtre" aria-label="Dificultat">
+          <option value="">Totes</option><option>Molt fàcil</option><option>Fàcil</option><option>Moderada</option><option>Exigent</option><option>Molt exigent</option>
+        </select>
+        <select id="ordre" aria-label="Ordre">
+          <option value="num">Número</option><option value="dist">Distància</option><option value="desn">Desnivell</option>
+        </select>
+      </div>
+      <p id="recompte"></p>
+      <ul id="llista"></ul>
+      <div id="buit">
+        <p><b>Encara no hi ha rutes.</b></p>
+        <p>Prem «Afegeix rutes» o arrossega els fitxers sobre el mapa. Pots triar-ne molts alhora: GPX, KML, KMZ, GeoJSON o ZIP (també shapefile).</p>
+      </div>
+      <div class="peu">
+        <button id="exporta" class="enllac">Exporta rutes.json (per publicar)</button>
+        <button id="esborra-tot" class="enllac">Esborra les meves rutes</button>
+        <small>Distàncies, temps i dificultat: dades de les fitxes del Parc, orientatives. Traçats del Parc Natural del Cadí-Moixeró (adaptació de Rutes Pirineus). Porta sempre un mapa de reserva i consulta la meteorologia.</small>
+      </div>
+    </section>
+
+    <section id="vista-ruta" hidden>
+      <button id="enrere" class="enllac">← Totes les rutes</button>
+      <h1 id="r-nom"></h1>
+      <dl id="r-dades"></dl>
+      <div class="eines">
+        <button id="vola" class="boto principal">▶ Vol 3D</button>
+        <button id="velocitat" class="boto">1×</button>
+        <button id="treu" class="boto">Elimina</button>
+      </div>
+      <canvas id="perfil" aria-label="Perfil d'altitud"></canvas>
+      <p id="perfil-info">Passa el dit o el ratolí pel perfil per veure cada punt al mapa.</p>
+    </section>
+  </div>
+</aside>
+
+<nav id="capes">
+  <button id="b3d" aria-pressed="false">3D</button>
+  <button id="borto" aria-pressed="false">Foto aèria</button>
+</nav>
+
+<dialog id="offline">
+  <h2>Mapa sense dades</h2>
+  <p>Fes-ho amb wifi, abans de sortir. Es desa en aquest dispositiu el mapa topogràfic i el relleu del parc i de les teves rutes.</p>
+  <label><input type="radio" name="nivell" value="normal" checked> <b>Normal</b> <span id="mida-normal"></span></label>
+  <label><input type="radio" name="nivell" value="max"> <b>Màxim detall</b> <span id="mida-max"></span></label>
+  <label><input type="checkbox" id="amb-orto"> Inclou també la foto aèria (aprox. el doble)</label>
+  <progress id="progres" value="0" max="1" hidden></progress>
+  <p id="off-info"></p>
+  <div class="eines">
+    <button id="baixa" class="boto principal">Descarrega</button>
+    <button id="tanca-off" class="boto">Tanca</button>
+  </div>
+</dialog>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/fflate.js"></script>
+<script src="vendor/shp.min.js"></script>
+<script src="dades.js"></script>
+<script src="app.js"></script>
+</body>
 </html>
