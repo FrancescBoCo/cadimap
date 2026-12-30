@@ -10,12 +10,49 @@ const MEMORIA = 'cadi-mapes-v1';
 const PARC = [1.40, 42.17, 2.04, 42.40];
 const COLORS = ['#c8414b', '#6b5bb5', '#d9731f', '#1f8a70', '#1e6fb8', '#a3367f'];
 
+// El relleu de l'ICGC s'acaba a la frontera: Andorra i França s'omplen amb Terrain Tiles (dades obertes)
+const RELLEU_MON = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+const clau = (capa, z, x, y) => CAPES[capa](z, x, y) + (capa === 'dem' ? '?relleu=2' : '');
+
+async function pixels(buf, mida) {
+  const img = await createImageBitmap(new Blob([buf]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const cv = new OffscreenCanvas(mida || img.width, mida || img.height), g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  return { cv, g, img: g.getImageData(0, 0, cv.width, cv.height), w: img.width };
+}
+
+async function completaRelleu(buf, z, x, y, signal) {
+  const icgc = buf && await pixels(buf);
+  const n = icgc ? icgc.cv.width : 512, d = icgc?.img.data;
+  const buida = i => !d || -10000 + (d[i] * 65536 + d[i + 1] * 256 + d[i + 2]) * 0.1 < -100;
+  let falten = !d;
+  for (let i = 0; d && i < d.length && !falten; i += 4) falten = buida(i);
+  if (!falten) return buf;
+  const r = await fetch(RELLEU_MON(z, x, y), { signal });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const mon = await pixels(await r.arrayBuffer()), m = mon.w, s = mon.img.data;
+  const h = (px, py) => { const i = (py * m + px) * 4; return s[i] * 256 + s[i + 1] + s[i + 2] / 256 - 32768; };
+  const cv = icgc ? icgc.cv : new OffscreenCanvas(n, n), g = icgc ? icgc.g : cv.getContext('2d');
+  const out = icgc ? icgc.img : g.createImageData(n, n);
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+    const i = (py * n + px) * 4;
+    if (!buida(i)) continue;
+    const fx = Math.max(0, Math.min(m - 1, (px + 0.5) * m / n - 0.5)), fy = Math.max(0, Math.min(m - 1, (py + 0.5) * m / n - 0.5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(m - 1, x0 + 1), y1 = Math.min(m - 1, y0 + 1), u = fx - x0, t = fy - y0;
+    const alt = (h(x0, y0) * (1 - u) + h(x1, y0) * u) * (1 - t) + (h(x0, y1) * (1 - u) + h(x1, y1) * u) * t;
+    const v = Math.round((alt + 10000) * 10);
+    out.data[i] = v >> 16; out.data[i + 1] = (v >> 8) & 255; out.data[i + 2] = v & 255; out.data[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  return (await cv.convertToBlob({ type: 'image/png' })).arrayBuffer();
+}
+
 /* ---------- Tessel·les: primer la memòria del dispositiu, després la xarxa ---------- */
 async function memoria() { try { return await caches.open(MEMORIA); } catch { return null; } }
 
 async function ampliaAntecessor(c, capa, z, x, y) {
   for (let n = 1; n <= 6 && z - n >= 0; n++) {
-    const r = await c.match(CAPES[capa](z - n, x >> n, y >> n));
+    const r = await c.match(clau(capa, z - n, x >> n, y >> n));
     if (!r) continue;
     const img = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const mida = img.width / 2 ** n;
@@ -28,14 +65,21 @@ async function ampliaAntecessor(c, capa, z, x, y) {
 }
 
 async function tessella(capa, z, x, y, signal) {
-  const url = CAPES[capa](z, x, y), c = await memoria();
-  const desat = c && await c.match(url);
+  const url = CAPES[capa](z, x, y), k = clau(capa, z, x, y), c = await memoria();
+  const desat = c && await c.match(k);
   if (desat) return desat.arrayBuffer();
   try {
-    const r = await fetch(url, { signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    if (c) c.put(url, r.clone()).catch(() => {});
-    return await r.arrayBuffer();
+    let buf = null;
+    try {
+      const r = await fetch(url, { signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      buf = await r.arrayBuffer();
+    } catch (e) {
+      if (capa !== 'dem' || signal?.aborted) throw e;
+    }
+    if (capa === 'dem') buf = await completaRelleu(buf, z, x, y, signal);
+    if (c) c.put(k, new Response(buf.slice(0), { headers: { 'Content-Type': 'image/png' } })).catch(() => {});
+    return buf;
   } catch (e) {
     const alt = c && await ampliaAntecessor(c, capa, z, x, y);
     if (alt) return alt;
@@ -78,7 +122,8 @@ const map = new maplibregl.Map({
     version: 8,
     sources: {
       topo: raster('topo'), orto: raster('orto'),
-      dem: { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 512, maxzoom: 13, encoding: 'mapbox' },
+      dem: { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 512, maxzoom: 13, encoding: 'mapbox',
+        attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Relleu exterior: Terrain Tiles</a>' },
       rutes: { type: 'geojson', data: buit }
     },
     layers: [
@@ -105,11 +150,11 @@ $('#b3d').onclick = () => {
   relleu(si);
   map.easeTo({ pitch: si ? 62 : 0, bearing: si ? map.getBearing() : 0, duration: 900 });
 };
-$('#borto').onclick = e => {
-  const si = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-  e.currentTarget.setAttribute('aria-pressed', si);
+function foto(si) {
+  $('#borto').setAttribute('aria-pressed', si);
   map.setLayoutProperty('orto', 'visibility', si ? 'visible' : 'none');
-};
+}
+$('#borto').onclick = () => foto($('#borto').getAttribute('aria-pressed') !== 'true');
 
 const marge = () => matchMedia('(max-width:700px)').matches
   ? { top: 70, left: 30, right: 50, bottom: $('#panell').offsetHeight + 20 }
@@ -203,10 +248,16 @@ function tria(r) {
     ['Desnivell +', r.puja == null ? '—' : Math.round(r.puja) + ' m'], ['Desnivell −', r.baixa == null ? '—' : Math.round(r.baixa) + ' m'],
     ['Altitud mín. i màx.', r.min == null ? '—' : `${Math.round(r.min)} – ${Math.round(r.max)} m`], [r.oficial ? 'Dificultat' : 'Dificultat orientativa', r.dificultat]];
   $('#r-dades').replaceChildren(...d.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }))));
-  pinta(); perfil(); relleu(true); enquadra([r]);
+  pinta(); perfil(); relleu(true);
+  // Sense connexió es manté el mapa topogràfic: la foto pot no estar descarregada
+  if (navigator.onLine) foto(true);
+  const p = r.perfil[0].p, q = aDistancia(r, Math.min(r.dist, 450)).p;
+  map.flyTo({ center: p, zoom: 14.3, pitch: 64, bearing: rumbCap(p, q), padding: marge(), duration: 2500 });
+  vol = { espera: setTimeout(() => { vol = null; vola(); }, 2600) };
+  $('#vola').textContent = '❚❚ Atura';
 }
 $('#enrere').onclick = () => {
-  atura(); actual = null; punt.remove();
+  atura(); actual = null; punt.remove(); foto(false);
   $('#vista-llista').hidden = false; $('#vista-ruta').hidden = true;
   pinta(); enquadra(rutes);
 };
@@ -270,12 +321,13 @@ addEventListener('resize', () => perfil());
 /* ---------- Vol 3D ---------- */
 let vol = null, velocitat = 1;
 function atura() {
-  if (vol) cancelAnimationFrame(vol.id);
+  if (vol) { cancelAnimationFrame(vol.id); clearTimeout(vol.espera); map.stop(); }
   vol = null; $('#vola').textContent = '▶ Vol 3D';
   map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 }
-$('#vola').onclick = () => {
-  if (vol) return atura();
+const rumbCap = (a, b) => Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
+$('#vola').onclick = () => vol ? atura() : vola();
+function vola() {
   const r = actual, durada = Math.min(150, Math.max(35, r.dist / 1000 * 6));
   relleu(true);
   let d = 0, abans = performance.now(), rumb = null;
@@ -284,16 +336,16 @@ $('#vola').onclick = () => {
     d = Math.min(r.dist, d + r.dist / durada * velocitat * dt);
     const q = aDistancia(r, d).p, endavant = aDistancia(r, Math.min(r.dist, d + 450)).p;
     if (Dades.metres(q, endavant) > 20) {
-      const obj = Math.atan2((endavant[0] - q[0]) * Math.cos(q[1] * Math.PI / 180), endavant[1] - q[1]) * 180 / Math.PI;
+      const obj = rumbCap(q, endavant);
       rumb = rumb == null ? obj : rumb + (((obj - rumb + 540) % 360) - 180) * Math.min(1, dt * 1.2);
     }
     map.jumpTo({ center: q, bearing: rumb ?? 0, pitch: 64, zoom: 14.3, padding: marge() });
     marca(d);
-    if (d < r.dist) vol.id = requestAnimationFrame(pas); else atura();
+    if (d < r.dist) vol.id = requestAnimationFrame(pas); else { atura(); enquadra([r]); }
   };
   vol = { id: requestAnimationFrame(pas) };
   $('#vola').textContent = '❚❚ Atura';
-};
+}
 $('#velocitat').onclick = e => { velocitat = { 1: 2, 2: 0.5, 0.5: 1 }[velocitat]; e.target.textContent = String(velocitat).replace('.', ',') + '×'; };
 ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvas().addEventListener(ev, () => vol && atura(), { passive: true }));
 
@@ -404,12 +456,17 @@ $('#baixa').onclick = async () => {
   let fets = 0, fallats = 0, i = 0, ple = false;
   const treballador = async () => {
     while (i < llista.length && !ab.signal.aborted) {
-      const [capa, z, x, y] = llista[i++], url = CAPES[capa](z, x, y);
+      const [capa, z, x, y] = llista[i++], url = CAPES[capa](z, x, y), k = clau(capa, z, x, y);
       try {
-        if (!await c.match(url)) {
+        if (!await c.match(k)) {
           const r = await fetch(url, { signal: ab.signal });
-          if (!r.ok) throw new Error(r.status);
-          await c.put(url, r);
+          if (capa === 'dem') {
+            const buf = await completaRelleu(r.ok ? await r.arrayBuffer() : null, z, x, y, ab.signal);
+            await c.put(k, new Response(buf, { headers: { 'Content-Type': 'image/png' } }));
+          } else {
+            if (!r.ok) throw new Error(r.status);
+            await c.put(k, r);
+          }
         }
       } catch (e) {
         if (ab.signal.aborted) return;
