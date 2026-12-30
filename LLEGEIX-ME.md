@@ -7,11 +7,11 @@ També serveix GitHub Pages o qualsevol allotjament web.
 
 ## Les rutes
 `rutes/rutes.json` porta les 78 rutes. Distància, desnivell positiu, temps i dificultat surten de les fitxes del Parc.
-Per afegir-ne: «Afegeix rutes», després «Exporta rutes.json» i substitueix el fitxer.
+Per afegir-ne: arrossega els fitxers sobre el mapa, després «Exporta rutes.json» i substitueix el fitxer.
 
 ## Al mòbil, sense dades
 1. Amb wifi, obre la web. iPhone: Compartir > Afegir a la pantalla d'inici. Android: menú > Instal·lar.
-2. Obre-la des de la icona, afegeix les rutes si no estan publicades i prem «Sense dades» > «Descarrega».
+2. Obre-la des de la icona i prem «Descarrega per usar sense connexió» > «Descarrega».
 3. Prova-ho en mode avió abans d'anar a la muntanya.
 
 ## Dades i crèdits

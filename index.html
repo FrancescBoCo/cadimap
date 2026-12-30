@@ -23,12 +23,9 @@
 
   <div id="cos">
     <section id="vista-llista">
-      <div class="eines">
-        <label class="boto principal">＋ Afegeix rutes
-          <input id="fitxers" type="file" multiple hidden>
-        </label>
-        <button id="obre-offline" class="boto">⤓ Sense dades</button>
-      </div>
+      <button id="obre-offline" class="boto principal descarrega">⤓ Descarrega per usar sense connexió
+        <small>Desa els mapes al dispositiu abans de sortir</small>
+      </button>
       <div class="filtres">
         <input id="cerca" type="search" placeholder="Nom, número o poble" autocomplete="off">
         <select id="filtre" aria-label="Dificultat">
@@ -41,8 +38,8 @@
       <p id="recompte"></p>
       <ul id="llista"></ul>
       <div id="buit">
-        <p><b>Encara no hi ha rutes.</b></p>
-        <p>Prem «Afegeix rutes» o arrossega els fitxers sobre el mapa. Pots triar-ne molts alhora: GPX, KML, KMZ, GeoJSON o ZIP (també shapefile).</p>
+        <p><b>Carregant les rutes…</b></p>
+        <p>Si no apareixen, torna a carregar la pàgina.</p>
       </div>
       <div class="peu">
         <button id="exporta" class="enllac">Exporta rutes.json (per publicar)</button>
@@ -74,7 +71,7 @@
 </nav>
 
 <dialog id="offline">
-  <h2>Mapa sense dades</h2>
+  <h2>Descarrega per usar sense connexió</h2>
   <p>Fes-ho amb wifi, abans de sortir. Es desa en aquest dispositiu el mapa topogràfic i el relleu del parc i de les teves rutes.</p>
   <label><input type="radio" name="nivell" value="normal" checked> <b>Normal</b> <span id="mida-normal"></span></label>
   <label><input type="radio" name="nivell" value="max"> <b>Màxim detall</b> <span id="mida-max"></span></label>

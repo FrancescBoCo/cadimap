@@ -511,7 +511,6 @@ async function importa(fitxers) {
   ordena(); pinta(); enquadra(rutes);
   alert(`${noves} rutes afegides.` + (errors.length ? `\n\nNo s'han pogut llegir:\n${errors.slice(0, 10).join('\n')}` : ''));
 }
-$('#fitxers').onchange = e => { importa([...e.target.files]); e.target.value = ''; };
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('arrossega'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('arrossega'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('arrossega'); importa([...e.dataTransfer.files]); });
