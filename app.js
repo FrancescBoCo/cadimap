@@ -527,7 +527,7 @@ async function carregaPunts() {
       // Ordre de preferència quan no hi caben tots: poblacions grans, cims alts, la resta
       const ordre = tipus === 'v' ? (extra ? 0 : 3) : tipus === 'r' ? 2 : extra >= 2400 ? 1 : 4;
       return { p: [lon, lat], ordre, visible: false,
-        marcador: new maplibregl.Marker({ element: e, anchor: 'bottom', opacityWhenCovered: '0' }).setLngLat([lon, lat]) };
+        marcador: new maplibregl.Marker({ element: e, anchor: 'bottom', opacityWhenCovered: '0.7' }).setLngLat([lon, lat]) };
     });
     mostraPunts();
   } catch (e) { console.warn('Punts de referència no disponibles', e); }
@@ -555,6 +555,8 @@ function collocaPunts() {
     const caixa = [xy.x - ample, xy.y - 30, xy.x + ample, xy.y + 2];
     // Fora de la pantalla, sota el panell o trepitjant una altra etiqueta
     if (caixa[0] < (w > 700 ? m.left - 10 : 0) || caixa[2] > w || caixa[1] < 0 || caixa[3] > (w > 700 ? h : h - m.bottom + 20)) continue;
+    // Tampoc sota els botons de dalt a la dreta
+    if (caixa[2] > w - 240 && caixa[1] < 62) continue;
     if (caixes.some(o => caixa[0] < o[2] && caixa[2] > o[0] && caixa[1] < o[3] && caixa[3] > o[1])) continue;
     caixes.push(caixa); tria.add(q);
   }
