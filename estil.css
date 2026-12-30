@@ -31,6 +31,8 @@ dl div{background:#fff;border:1px solid var(--linia);border-radius:9px;padding:6
 dt{font-size:12px;color:var(--gris)}
 dd{margin:0;font-weight:700}
 #perfil{width:100%;height:140px;background:#fff;border:1px solid var(--linia);border-radius:10px;touch-action:none}
+#llegenda{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--gris);margin:6px 0}
+#llegenda span::before{content:"";display:inline-block;width:14px;height:5px;border-radius:3px;background:var(--c);margin-right:4px;vertical-align:middle}
 #perfil-info{font-size:13px;color:var(--gris)}
 #capes{position:absolute;z-index:4;right:54px;top:10px;display:flex;gap:6px}
 #capes button{box-shadow:0 2px 8px #0003;font-weight:600}

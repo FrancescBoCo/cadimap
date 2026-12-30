@@ -132,6 +132,33 @@ function filtrades() {
   if (o === 'desn') l.sort((a, b) => a.puja - b.puja);
   return l;
 }
+// Color segons el pendent en el sentit del traçat (mitjana d'uns 100 m per evitar soroll del GPS)
+const TRAMS = [[15, '#d7191c'], [9, '#f57c00'], [4, '#f2c500'], [-Infinity, '#1a9641']];
+function colorPendent(r, d) {
+  const a = aDistancia(r, Math.max(0, d - 50)), b = aDistancia(r, Math.min(r.dist, d + 50));
+  const m = Math.min(r.dist, d + 50) - Math.max(0, d - 50);
+  if (a.h == null || b.h == null || m <= 0) return r.color;
+  const p = (b.h - a.h) / m * 100;
+  return TRAMS.find(t => p > t[0])[1];
+}
+// Parteix la ruta oberta en trams d'un sol color
+function tramsPendent(r) {
+  const out = [];
+  let k = 0;
+  for (const s of r.segs) {
+    let tram = null;
+    for (let i = 1; i < s.length; i++) {
+      const color = colorPendent(r, (r.perfil[k + i - 1].d + r.perfil[k + i].d) / 2);
+      if (tram?.properties.color !== color) {
+        tram = { type: 'Feature', properties: { id: r.id, color }, geometry: { type: 'LineString', coordinates: [r.perfil[k + i - 1].p] } };
+        out.push(tram);
+      }
+      tram.geometry.coordinates.push(r.perfil[k + i].p);
+    }
+    k += s.length;
+  }
+  return out;
+}
 function badge(r) {
   const b = el('span', { className: 'num', textContent: r.etiqueta });
   b.style.background = r.color;
@@ -144,7 +171,9 @@ function pinta() {
       el('small', { textContent: `${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
   $('#buit').hidden = rutes.length > 0;
   $('#recompte').textContent = rutes.length ? `${filtrades().length} de ${rutes.length} rutes` : '';
-  map.getSource('rutes').setData({ type: 'FeatureCollection', features: l.map(r => ({
+  map.setPaintProperty('linia', 'line-width', actual ? 5 : 3.5);
+  map.setPaintProperty('vora', 'line-width', actual ? 8 : 6);
+  map.getSource('rutes').setData({ type: 'FeatureCollection', features: actual ? tramsPendent(actual) : l.map(r => ({
     type: 'Feature', properties: { id: r.id, color: r.color },
     geometry: { type: 'MultiLineString', coordinates: r.segs.map(s => s.map(p => [p[0], p[1]])) } })) });
   marcadors.forEach(m => m.remove());
@@ -202,9 +231,13 @@ function perfil(cursor) {
   g.beginPath(); g.moveTo(X(P[0].d), h - 18);
   P.forEach(q => g.lineTo(X(q.d), Y(q.h)));
   g.lineTo(X(P.at(-1).d), h - 18);
-  g.fillStyle = actual.color + '33'; g.fill();
-  g.beginPath(); P.forEach((q, i) => i ? g.lineTo(X(q.d), Y(q.h)) : g.moveTo(X(q.d), Y(q.h)));
-  g.strokeStyle = actual.color; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#0000000d'; g.fill();
+  g.lineWidth = 2.5; g.lineCap = 'round';
+  P.forEach((q, i) => {
+    if (!i) return;
+    g.beginPath(); g.moveTo(X(P[i - 1].d), Y(P[i - 1].h)); g.lineTo(X(q.d), Y(q.h));
+    g.strokeStyle = colorPendent(actual, (P[i - 1].d + q.d) / 2); g.stroke();
+  });
   g.fillStyle = '#6d6663';
   g.fillText(Math.round(actual.max) + ' m', 8, 13);
   g.fillText('0', 6, h - 5); g.textAlign = 'right'; g.fillText(km(actual.dist), w - 6, h - 5);
