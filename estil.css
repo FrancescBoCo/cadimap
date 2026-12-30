@@ -14,9 +14,9 @@ header button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;
 .eines{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .boto,#capes button,select,input[type=search]{font:inherit;border:1px solid var(--linia);border-radius:9px;background:#fff;padding:8px 12px;color:inherit;cursor:pointer}
 .principal{background:var(--vermell);border-color:var(--vermell);color:#fff;font-weight:600}
-.filtres{display:flex;gap:6px}
-.filtres input{flex:1;min-width:0;cursor:text}
-.filtres select{padding:6px}
+.filtres{display:flex;flex-wrap:wrap;gap:6px}
+.filtres input{flex:1 0 100%;min-width:0;cursor:text}
+.filtres select{padding:6px;flex:1}
 #recompte{margin:8px 2px;color:var(--gris);font-size:13px}
 #llista{list-style:none;margin:0;padding:0}
 #llista button{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;background:#fff;border:1px solid var(--linia);border-radius:10px;padding:8px;margin-bottom:6px;cursor:pointer;color:inherit}
@@ -57,3 +57,6 @@ body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:
 .ref.v::before{content:"●";color:#22201f}
 .ref.r::before{content:"⌂";color:#c8414b}
 .grup{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#22201f;color:#fff;font-weight:700;font-size:15px;border:3px solid #fff;box-shadow:0 1px 6px #0006;cursor:pointer}
+.ref.cercat{background:#22201f;color:#fff}
+.ref.cercat::before{color:#fff}
+.ref.cercat::after{border-top-color:#22201f}

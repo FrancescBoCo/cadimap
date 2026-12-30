@@ -1,8 +1,8 @@
 // Desa la web al dispositiu perquè s'obri sense cobertura. Puja la versió quan canviïs fitxers.
-const VERSIO = 'cadi-web-v10';
+const VERSIO = 'cadi-web-v11';
 const FITXERS = ['./', 'index.html', 'estil.css', 'dades.js', 'app.js', 'manifest.webmanifest',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/fflate.js', 'vendor/shp.min.js',
-  'icones/icona-192.png', 'icones/icona-512.png', 'rutes/rutes.json', 'punts.json'];
+  'icones/icona-192.png', 'icones/icona-512.png', 'rutes/rutes.json', 'punts.json', 'pobles.json'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSIO).then(c => c.addAll(FITXERS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

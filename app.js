@@ -173,12 +173,66 @@ function ordena() {
   rutes.sort((a, b) => a.nom.localeCompare(b.nom, 'ca', { numeric: true }));
   rutes.forEach((r, i) => { r.color = COLORS[r.dificultat] || '#666'; r.etiqueta = numero(r) || String(i + 1); });
 }
+// Cerca per número, per nom de la ruta o per poble (rutes que hi passen a prop)
+let pobles = [], trobat = null, memo = { clau: null, l: [] };
+const senseAccents = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const senseArticle = t => t.replace(/^(el|la|les|els|l) /, '');
+function buscaPoble(q) {
+  if (q.length < 2) return [];
+  const exacte = pobles.filter(p => senseArticle(p.pla) === senseArticle(q));
+  if (exacte.length) return exacte;
+  if (q.length < 3) return [];
+  const comencen = pobles.filter(p => senseArticle(p.pla).startsWith(senseArticle(q)));
+  return new Set(comencen.map(p => p.nom)).size === 1 ? comencen : [];
+}
+const distanciaA = (r, llocs) => Math.min(...llocs.map(l => r.perfil.reduce((m, q) => Math.min(m, Dades.metres(l.p, q.p)), Infinity)));
 function filtrades() {
-  const q = $('#cerca').value.trim().toLowerCase(), f = $('#filtre').value, o = $('#ordre').value;
-  const l = rutes.filter(r => (!f || r.dificultat === f) && (!q || r.nom.toLowerCase().includes(q) || r.etiqueta === q));
+  const q = senseAccents($('#cerca').value), f = $('#filtre').value, o = $('#ordre').value;
+  const clau = [q, f, o, pobles.length, ...rutes.map(r => r.id)].join();
+  if (clau === memo.clau) return memo.l.slice();
+  let l = rutes.filter(r => !f || r.dificultat === f);
+  trobat = null;
+  l.forEach(r => r.aProp = null);
+  if (/^\d+$/.test(q)) l = l.filter(r => +r.etiqueta === +q);
+  else if (q) {
+    const mots = q.split(' '), pelNom = l.filter(r => { const n = senseAccents(r.nom); return mots.every(m => n.includes(m)); });
+    const llocs = buscaPoble(q);
+    if (llocs.length) {
+      const d = new Map(l.map(r => [r, distanciaA(r, llocs)]));
+      // Primer a 2 km; si no n'hi ha cap, s'eixampla fins a 5 km
+      const radi = l.some(r => d.get(r) <= 2000) ? 2000 : 5000;
+      const properes = l.filter(r => d.get(r) <= radi);
+      properes.forEach(r => r.aProp = d.get(r));
+      l = [...properes.sort((a, b) => a.aProp - b.aProp), ...pelNom.filter(r => !properes.includes(r))];
+      trobat = { nom: llocs[0].nom, p: llocs[0].p, radi };
+    } else l = pelNom;
+  }
   if (o === 'dist') l.sort((a, b) => a.dist - b.dist);
   if (o === 'desn') l.sort((a, b) => a.puja - b.puja);
-  return l;
+  memo = { clau, l };
+  return l.slice();
+}
+// En cercar un poble, el mapa va cap a les rutes trobades i en marca el lloc
+const marcaPoble = new maplibregl.Marker({ element: el('div', { className: 'ref v cercat' }), anchor: 'bottom', opacityWhenCovered: '1' });
+let esperaPoble = 0;
+function mostraPoble() {
+  clearTimeout(esperaPoble);
+  marcaPoble.remove();
+  filtrades();
+  if (!trobat || actual) return;
+  marcaPoble.getElement().textContent = trobat.nom;
+  marcaPoble.setLngLat(trobat.p).addTo(map);
+  esperaPoble = setTimeout(() => {
+    const l = filtrades().filter(r => r.aProp != null);
+    if (trobat && !actual) enquadra(l.length ? l : filtrades());
+  }, 700);
+}
+async function carregaPobles() {
+  try {
+    const l = await (await fetch('pobles.json')).json();
+    pobles = l.map(([nom, lon, lat]) => ({ nom, pla: senseAccents(nom), p: [lon, lat] }));
+    if ($('#cerca').value) { pinta(); mostraPoble(); }
+  } catch (e) { console.warn('Llista de pobles no disponible', e); }
 }
 // Color segons el pendent en el sentit del traçat (mitjana d'uns 100 m per evitar soroll del GPS)
 const TRAMS = [[15, '#d7191c'], [9, '#f57c00'], [4, '#f2c500'], [-Infinity, '#1a9641']];
@@ -218,9 +272,10 @@ function pinta() {
   const l = actual ? [actual] : filtrades();
   $('#llista').replaceChildren(...filtrades().map(r => el('li', {}, el('button', { onclick: () => tria(r) }, badge(r),
     el('span', {}, el('b', { textContent: r.nom }),
-      el('small', { textContent: `${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
+      el('small', { textContent: `${r.aProp == null ? '' : (r.aProp < 1000 ? Math.round(r.aProp / 50) * 50 + ' m' : (r.aProp / 1000).toFixed(1).replace('.', ',') + ' km') + ' del poble · '}${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
   $('#buit').hidden = rutes.length > 0;
-  $('#recompte').textContent = rutes.length ? `${filtrades().length} de ${rutes.length} rutes` : '';
+  const n = filtrades().length;
+  $('#recompte').textContent = !rutes.length ? '' : trobat ? `${n} rutes per «${trobat.nom}» (a menys de ${trobat.radi / 1000} km)` : `${n} de ${rutes.length} rutes`;
   map.setPaintProperty('linia', 'line-width', actual ? 5 : 3.5);
   map.setPaintProperty('vora', 'line-width', actual ? 8 : 6);
   pintaMapa();
@@ -308,6 +363,7 @@ $('#enrere').onclick = () => {
   pinta(); enquadra(rutes);
 };
 ['#cerca', '#filtre', '#ordre'].forEach(s => $(s).addEventListener('input', pinta));
+$('#cerca').addEventListener('input', mostraPoble);
 $('#plega').onclick = () => $('#panell').classList.toggle('plegat');
 map.on('click', 'linia', e => { const r = rutes.find(x => x.id === e.features[0].properties.id); if (r && r !== actual) tria(r); });
 map.on('mouseenter', 'linia', () => map.getCanvas().style.cursor = 'pointer');
@@ -634,6 +690,6 @@ map.on('idle', mostraPunts);
   try { desades = await Dades.totes(); } catch { /* mode privat */ }
   for (const t of [...publicades, ...desades]) await afegeix(t.nom, t.segs, oficials.get(t.nom));
   ordena(); pinta(); enquadra(rutes, { duration: 0 });
-  carregaPunts();
+  carregaPobles(); carregaPunts();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
