@@ -213,7 +213,7 @@ function filtrades() {
   return l.slice();
 }
 // En cercar un poble, el mapa va cap a les rutes trobades i en marca el lloc
-const marcaPoble = new maplibregl.Marker({ element: el('div', { className: 'ref v cercat' }), anchor: 'bottom', opacityWhenCovered: '1' });
+const marcaPoble = new maplibregl.Marker({ element: el('div', { className: 'ref v cercat' }), anchor: 'bottom', offset: [0, -20], opacityWhenCovered: '1' });
 let esperaPoble = 0;
 function mostraPoble() {
   clearTimeout(esperaPoble);
@@ -272,7 +272,7 @@ function pinta() {
   const l = actual ? [actual] : filtrades();
   $('#llista').replaceChildren(...filtrades().map(r => el('li', {}, el('button', { onclick: () => tria(r) }, badge(r),
     el('span', {}, el('b', { textContent: r.nom }),
-      el('small', { textContent: `${r.aProp == null ? '' : (r.aProp < 1000 ? Math.round(r.aProp / 50) * 50 + ' m' : (r.aProp / 1000).toFixed(1).replace('.', ',') + ' km') + ' del poble · '}${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
+      el('small', { textContent: `${r.aProp == null ? '' : r.aProp < 100 ? 'passa pel poble · ' : (r.aProp < 1000 ? Math.round(r.aProp / 50) * 50 + ' m' : (r.aProp / 1000).toFixed(1).replace('.', ',') + ' km') + ' del poble · '}${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
   $('#buit').hidden = rutes.length > 0;
   const n = filtrades().length;
   $('#recompte').textContent = !rutes.length ? '' : trobat ? `${n} rutes per «${trobat.nom}» (a menys de ${trobat.radi / 1000} km)` : `${n} de ${rutes.length} rutes`;
