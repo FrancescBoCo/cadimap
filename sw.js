@@ -1,5 +1,5 @@
 // Desa la web al dispositiu perquè s'obri sense cobertura. Puja la versió quan canviïs fitxers.
-const VERSIO = 'cadi-web-v3';
+const VERSIO = 'cadi-web-v4';
 const FITXERS = ['./', 'index.html', 'estil.css', 'dades.js', 'app.js', 'manifest.webmanifest',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/fflate.js', 'vendor/shp.min.js',
   'icones/icona-192.png', 'icones/icona-512.png', 'rutes/rutes.json'];
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(VERSIO);
     try {
-      const r = await fetch(e.request, { signal: AbortSignal.timeout(4000) });
+      const r = await fetch(e.request, { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
       if (r.ok) c.put(e.request, r.clone());
       return r;
     } catch (err) {
