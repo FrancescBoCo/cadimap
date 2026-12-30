@@ -380,7 +380,7 @@ function perfil(cursor) {
   g.font = '12px system-ui'; g.fillStyle = '#6d6663';
   if (P.length < 2) return g.fillText('Sense dades d’altitud', 12, 24);
   const lo = actual.min - 20, hi = Math.max(actual.max + 20, lo + 100);
-  const X = d => 6 + d / actual.dist * (w - 12), Y = v => h - 18 - (v - lo) / (hi - lo) * (h - 36);
+  const X = d => 6 + d / actual.dist * (w - 12), Y = v => h - 18 - (v - lo) / (hi - lo) * (h - 46);
   g.beginPath(); g.moveTo(X(P[0].d), h - 18);
   P.forEach(q => g.lineTo(X(q.d), Y(q.h)));
   g.lineTo(X(P.at(-1).d), h - 18);
@@ -392,9 +392,13 @@ function perfil(cursor) {
     g.strokeStyle = colorPendent(actual, (P[i - 1].d + q.d) / 2); g.stroke();
   });
   g.fillStyle = '#6d6663';
-  g.fillText(Math.round(actual.max) + ' m', 8, 13);
   g.fillText('0', 6, h - 5); g.textAlign = 'right'; g.fillText(km(actual.dist), w - 6, h - 5);
-  if (cursor != null) { g.fillStyle = '#22201f'; g.fillRect(X(cursor), 8, 1.5, h - 26); }
+  if (cursor == null) return;
+  // On som: quilòmetre i altitud, dins del mateix gràfic
+  const alt = aDistancia(actual, cursor).h;
+  g.fillStyle = '#22201f'; g.fillRect(X(cursor), 24, 1.5, h - 42);
+  g.font = '600 13px system-ui'; g.textAlign = 'left';
+  g.fillText(`Km ${km(cursor).replace(' km', '')}${alt == null ? '' : ' · ' + Math.round(alt) + ' m d’altitud'}`, 8, 17);
 }
 function aDistancia(r, d) {
   const P = r.perfil;
@@ -408,7 +412,6 @@ function marca(d) {
   const q = aDistancia(actual, d);
   punt.setLngLat(q.p).addTo(map);
   perfil(d);
-  $('#perfil-info').textContent = `Km ${km(d).replace(' km', '')}${q.h == null ? '' : ' · ' + Math.round(q.h) + ' m d’altitud'}`;
 }
 const alPerfil = e => {
   if (!actual) return;
