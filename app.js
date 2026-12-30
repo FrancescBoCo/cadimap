@@ -421,7 +421,7 @@ $('#perfil').addEventListener('pointerdown', alPerfil);
 addEventListener('resize', () => perfil());
 
 /* ---------- Vol 3D ---------- */
-let vol = null, velocitat = 1;
+let vol = null;
 function atura() {
   if (vol) { cancelAnimationFrame(vol.id); clearTimeout(vol.espera); map.stop(); map.setCenterClampedToGround(true); }
   vol = null; $('#vola').textContent = '▶ Vol 3D';
@@ -465,7 +465,7 @@ function vola() {
   let d = 0, abans = 0, estat = null;
   const pas = ara => {
     const dt = Math.min(0.1, Math.max(0, (ara - abans) / 1000)); abans = ara;
-    d = Math.min(r.dist, d + VELOCITAT_VOL * velocitat * dt);
+    d = Math.min(r.dist, d + VELOCITAT_VOL * dt);
     const c = camera(r, d, estat && { ...estat, dt });
     estat = c.estat;
     map.jumpTo(c.cam);
@@ -477,7 +477,6 @@ function vola() {
   vol = { espera: setTimeout(() => { abans = performance.now(); vol.id = requestAnimationFrame(pas); }, 2100) };
   $('#vola').textContent = '❚❚ Atura';
 }
-$('#velocitat').onclick = e => { velocitat = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[velocitat]; e.target.textContent = String(velocitat).replace('.', ',') + '×'; };
 ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvas().addEventListener(ev, () => vol && atura(), { passive: true }));
 
 /* ---------- Importació, exportació i esborrat ---------- */
@@ -521,12 +520,6 @@ $('#exporta').onclick = () => {
     geometry: { type: 'MultiLineString', coordinates: r.segs } })) };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(fc)], { type: 'application/json' })), download: 'rutes.json' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-};
-$('#treu').onclick = async () => {
-  if (!confirm(`Vols eliminar «${actual.nom}» d'aquest dispositiu?`)) return;
-  await Dades.elimina(actual.id);
-  rutes = rutes.filter(r => r !== actual);
-  $('#enrere').click();
 };
 $('#esborra-tot').onclick = async () => {
   if (!confirm('Vols esborrar totes les rutes que has afegit en aquest dispositiu?')) return;
