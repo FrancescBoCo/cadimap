@@ -20,5 +20,6 @@ Per afegir-ne: «Afegeix rutes», després «Exporta rutes.json» i substitueix 
 - Traçats i dades: fitxes d'itineraris del Parc Natural del Cadí-Moixeró (continguts adaptats per Rutes Pirineus,
   base cartogràfica ICGC). Comprova'n les condicions de reutilització.
 - Relleu fora de Catalunya: Terrain Tiles (registre de dades obertes d’AWS; Mapzen i fonts originals).
+- Pics, pobles i refugis (`punts.json`): © col·laboradors d’OpenStreetMap (ODbL).
 - MapLibre GL JS (BSD), fflate (MIT), shpjs (MIT).
 - El perfil, el desnivell negatiu i les altituds es calculen a partir del traçat.

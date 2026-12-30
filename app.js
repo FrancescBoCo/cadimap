@@ -116,10 +116,11 @@ const raster = capa => ({ type: 'raster', tiles: [`cadi://${capa}/{z}/{x}/{y}`],
   attribution: '© <a href="https://www.icgc.cat" target="_blank" rel="noopener">Institut Cartogràfic i Geològic de Catalunya</a> (CC BY 4.0)' });
 const buit = { type: 'FeatureCollection', features: [] };
 const map = new maplibregl.Map({
-  container: 'mapa', center: [1.72, 42.285], zoom: 11.2, minZoom: 8, maxZoom: 17, maxPitch: 75,
+  container: 'mapa', center: [1.72, 42.285], zoom: 11.2, minZoom: 8, maxZoom: 19.5, maxPitch: 85,
   maxBounds: [[0.5, 41.6], [3.0, 43.0]], attributionControl: { compact: true },
   style: {
     version: 8,
+    sky: { 'sky-color': '#8fc0ea', 'horizon-color': '#e8f1f8', 'fog-color': '#dfe8ee', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 },
     sources: {
       topo: raster('topo'), orto: raster('orto'),
       dem: { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 512, maxzoom: 13, encoding: 'mapbox',
@@ -141,9 +142,9 @@ if (!matchMedia('(max-width:700px)').matches) map.addControl(new maplibregl.Scal
 let preparat = new Promise(ok => map.once('style.load', ok));
 let rutes = [], actual = null, marcadors = [];
 
-function relleu(si) {
+function relleu(si, exageracio = 1.25) {
   $('#b3d').setAttribute('aria-pressed', si);
-  map.setTerrain(si ? { source: 'dem', exaggeration: 1.25 } : null);
+  map.setTerrain(si ? { source: 'dem', exaggeration: exageracio } : null);
 }
 $('#b3d').onclick = () => {
   const si = !map.getTerrain();
@@ -153,6 +154,7 @@ $('#b3d').onclick = () => {
 function foto(si) {
   $('#borto').setAttribute('aria-pressed', si);
   map.setLayoutProperty('orto', 'visibility', si ? 'visible' : 'none');
+  mostraPunts();
 }
 $('#borto').onclick = () => foto($('#borto').getAttribute('aria-pressed') !== 'true');
 
@@ -210,6 +212,7 @@ function badge(r) {
   return b;
 }
 function pinta() {
+  mostraPunts();
   const l = actual ? [actual] : filtrades();
   $('#llista').replaceChildren(...filtrades().map(r => el('li', {}, el('button', { onclick: () => tria(r) }, badge(r),
     el('span', {}, el('b', { textContent: r.nom }),
@@ -257,7 +260,7 @@ function tria(r) {
   $('#vola').textContent = '❚❚ Atura';
 }
 $('#enrere').onclick = () => {
-  atura(); actual = null; punt.remove(); foto(false);
+  atura(); actual = null; punt.remove(); foto(false); if (map.getTerrain()) relleu(true);
   $('#vista-llista').hidden = false; $('#vista-ruta').hidden = true;
   pinta(); enquadra(rutes);
 };
@@ -321,32 +324,61 @@ addEventListener('resize', () => perfil());
 /* ---------- Vol 3D ---------- */
 let vol = null, velocitat = 1;
 function atura() {
-  if (vol) { cancelAnimationFrame(vol.id); clearTimeout(vol.espera); map.stop(); }
+  if (vol) { cancelAnimationFrame(vol.id); clearTimeout(vol.espera); map.stop(); map.setCenterClampedToGround(true); }
   vol = null; $('#vola').textContent = '▶ Vol 3D';
   map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 }
 const rumbCap = (a, b) => Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
+/* Vol a ras de ruta: la càmera va 25 m per damunt del camí i mira el que vindrà */
+const ALCADA = 25, VELOCITAT_VOL = 60; // metres per sobre del terra i metres per segon a 1×
+// Punt mitjà d'un tros de ruta: suavitza les ziga-zagues perquè la vista no tremoli
+function mitjana(r, de, a) {
+  let x = 0, y = 0;
+  for (let i = 0; i <= 8; i++) { const p = aDistancia(r, Math.min(r.dist, Math.max(0, de + (a - de) * i / 8))).p; x += p[0]; y += p[1]; }
+  return [x / 9, y / 9];
+}
+const terra = (p, reserva) => map.queryTerrainElevation(p) ?? reserva ?? 0;
+function camera(r, d, abans) {
+  let de = mitjana(r, d - 90, d - 20), cap = mitjana(r, d + 80, d + 280);
+  const ara = aDistancia(r, d);
+  if (d < 60) { // a la sortida encara no hi ha camí al darrere
+    const b = rumbCap(ara.p, cap) * Math.PI / 180;
+    de = [ara.p[0] - Math.sin(b) * 60 / (111320 * Math.cos(ara.p[1] * Math.PI / 180)), ara.p[1] - Math.cos(b) * 60 / 110540];
+  }
+  if (Dades.metres(de, cap) < 60) cap = mitjana(r, d + 250, d + 450);
+  const k = abans ? Math.min(1, abans.dt * 1.5) : 1, suau = (v, n) => v == null ? n : v + (n - v) * k;
+  de = [suau(abans?.de[0], de[0]), suau(abans?.de[1], de[1])];
+  cap = [suau(abans?.cap[0], cap[0]), suau(abans?.cap[1], cap[1])];
+  const terraAra = terra(ara.p, ara.h);
+  const z = suau(abans?.z, Math.max(terra(de, ara.h), terraAra) + ALCADA);
+  // Mai per sota del terreny, i la mirada sempre una mica cap avall
+  const alt = Math.max(z, terra(de, ara.h) + ALCADA * 0.6);
+  const lluny = Math.max(60, Dades.metres(de, cap));
+  const zc = suau(abans?.zc, Math.min(terra(cap, ara.h), alt - lluny * 0.11));
+  const cam = map.calculateCameraOptionsFromTo(new maplibregl.LngLat(...de), alt, new maplibregl.LngLat(...cap), Math.min(zc, alt - lluny * 0.11));
+  return { cam: { ...cam, padding: marge() }, estat: { de, cap, z, zc } };
+}
 $('#vola').onclick = () => vol ? atura() : vola();
 function vola() {
-  const r = actual, durada = Math.min(150, Math.max(35, r.dist / 1000 * 6));
-  relleu(true);
-  let d = 0, abans = performance.now(), rumb = null;
+  const r = actual;
+  relleu(true, 1); // alçades reals: sense exagerar el relleu
+  map.setCenterClampedToGround(false);
+  let d = 0, abans = 0, estat = null;
   const pas = ara => {
-    const dt = Math.min(0.1, (ara - abans) / 1000); abans = ara;
-    d = Math.min(r.dist, d + r.dist / durada * velocitat * dt);
-    const q = aDistancia(r, d).p, endavant = aDistancia(r, Math.min(r.dist, d + 450)).p;
-    if (Dades.metres(q, endavant) > 20) {
-      const obj = rumbCap(q, endavant);
-      rumb = rumb == null ? obj : rumb + (((obj - rumb + 540) % 360) - 180) * Math.min(1, dt * 1.2);
-    }
-    map.jumpTo({ center: q, bearing: rumb ?? 0, pitch: 64, zoom: 14.3, padding: marge() });
+    const dt = Math.min(0.1, Math.max(0, (ara - abans) / 1000)); abans = ara;
+    d = Math.min(r.dist, d + VELOCITAT_VOL * velocitat * dt);
+    const c = camera(r, d, estat && { ...estat, dt });
+    estat = c.estat;
+    map.jumpTo(c.cam);
     marca(d);
-    if (d < r.dist) vol.id = requestAnimationFrame(pas); else { atura(); enquadra([r]); }
+    if (d < r.dist) vol.id = requestAnimationFrame(pas); else { atura(); relleu(true); enquadra([r]); }
   };
-  vol = { id: requestAnimationFrame(pas) };
+  // Primer baixa fins al punt de sortida i després avança
+  map.easeTo({ ...camera(r, 0).cam, duration: 2000 });
+  vol = { espera: setTimeout(() => { abans = performance.now(); vol.id = requestAnimationFrame(pas); }, 2100) };
   $('#vola').textContent = '❚❚ Atura';
 }
-$('#velocitat').onclick = e => { velocitat = { 1: 2, 2: 0.5, 0.5: 1 }[velocitat]; e.target.textContent = String(velocitat).replace('.', ',') + '×'; };
+$('#velocitat').onclick = e => { velocitat = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[velocitat]; e.target.textContent = String(velocitat).replace('.', ',') + '×'; };
 ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvas().addEventListener(ev, () => vol && atura(), { passive: true }));
 
 /* ---------- Importació, exportació i esborrat ---------- */
@@ -485,6 +517,45 @@ $('#baixa').onclick = async () => {
     : 'Fet. Comprova-ho ara: activa el mode avió i torna a obrir la web.';
 };
 
+/* ---------- Punts de referència: pics, pobles i refugis (OpenStreetMap) ---------- */
+// Cada etiqueta es dibuixa en un llenç: així no cal baixar tipografies i funciona sense connexió
+function etiqueta(tipus, text) {
+  const k = 2, lletra = '600 12px system-ui, sans-serif';
+  const mesura = new OffscreenCanvas(1, 1).getContext('2d'); mesura.font = lletra;
+  const w = Math.ceil(mesura.measureText(text).width) + 26, h = 28;
+  const cv = new OffscreenCanvas(w * k, h * k), g = cv.getContext('2d'); g.scale(k, k);
+  g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(0, 0, w, 20, 6); g.fill();
+  g.beginPath(); g.moveTo(w / 2 - 5, 20); g.lineTo(w / 2, 27); g.lineTo(w / 2 + 5, 20); g.fill();
+  g.fillStyle = { p: '#7a4a21', v: '#22201f', r: '#c8414b' }[tipus];
+  g.beginPath();
+  if (tipus === 'p') { g.moveTo(5, 14); g.lineTo(10, 5); g.lineTo(15, 14); }
+  else if (tipus === 'r') { g.moveTo(5, 10); g.lineTo(10, 5); g.lineTo(15, 10); g.lineTo(13.5, 10); g.lineTo(13.5, 14); g.lineTo(6.5, 14); g.lineTo(6.5, 10); }
+  else g.arc(10, 10, 3.5, 0, 7);
+  g.fill();
+  g.fillStyle = '#22201f'; g.font = lletra; g.textBaseline = 'middle'; g.fillText(text, 19, 10.5);
+  return g.getImageData(0, 0, w * k, h * k);
+}
+async function carregaPunts() {
+  try {
+    const punts = await (await fetch('punts.json')).json();
+    const features = punts.map(([tipus, nom, lon, lat, extra], i) => {
+      map.addImage('punt-' + i, etiqueta(tipus, tipus === 'p' ? `${nom} ${extra} m` : nom), { pixelRatio: 2 });
+      // Ordre de preferència quan no hi caben tots: poblacions grans, cims alts, la resta
+      const ordre = tipus === 'v' ? (extra ? 0 : 3) : tipus === 'r' ? 2 : extra >= 2500 ? 1 : 4;
+      return { type: 'Feature', properties: { icona: 'punt-' + i, ordre }, geometry: { type: 'Point', coordinates: [lon, lat] } };
+    });
+    map.addSource('punts', { type: 'geojson', data: { type: 'FeatureCollection', features },
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+    map.addLayer({ id: 'punts', type: 'symbol', source: 'punts',
+      layout: { 'icon-image': ['get', 'icona'], 'icon-anchor': 'bottom', 'symbol-sort-key': ['get', 'ordre'], 'icon-padding': 4 } });
+    mostraPunts();
+  } catch (e) { console.warn('Punts de referència no disponibles', e); }
+}
+// Es veuen amb una ruta oberta o amb la foto aèria, que no porta noms
+function mostraPunts() {
+  if (map.getLayer('punts')) map.setLayoutProperty('punts', 'visibility', actual || $('#borto').getAttribute('aria-pressed') === 'true' ? 'visible' : 'none');
+}
+
 /* ---------- Inici ---------- */
 (async () => {
   await preparat;
@@ -502,5 +573,6 @@ $('#baixa').onclick = async () => {
   try { desades = await Dades.totes(); } catch { /* mode privat */ }
   for (const t of [...publicades, ...desades]) await afegeix(t.nom, t.segs, oficials.get(t.nom));
   ordena(); pinta(); enquadra(rutes, { duration: 0 });
+  carregaPunts();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
