@@ -518,43 +518,59 @@ $('#baixa').onclick = async () => {
 };
 
 /* ---------- Punts de referència: pics, pobles i refugis (OpenStreetMap) ---------- */
-// Cada etiqueta es dibuixa en un llenç: així no cal baixar tipografies i funciona sense connexió
-function etiqueta(tipus, text) {
-  const k = 2, lletra = '600 12px system-ui, sans-serif';
-  const mesura = new OffscreenCanvas(1, 1).getContext('2d'); mesura.font = lletra;
-  const w = Math.ceil(mesura.measureText(text).width) + 26, h = 28;
-  const cv = new OffscreenCanvas(w * k, h * k), g = cv.getContext('2d'); g.scale(k, k);
-  g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(0, 0, w, 20, 6); g.fill();
-  g.beginPath(); g.moveTo(w / 2 - 5, 20); g.lineTo(w / 2, 27); g.lineTo(w / 2 + 5, 20); g.fill();
-  g.fillStyle = { p: '#7a4a21', v: '#22201f', r: '#c8414b' }[tipus];
-  g.beginPath();
-  if (tipus === 'p') { g.moveTo(5, 14); g.lineTo(10, 5); g.lineTo(15, 14); }
-  else if (tipus === 'r') { g.moveTo(5, 10); g.lineTo(10, 5); g.lineTo(15, 10); g.lineTo(13.5, 10); g.lineTo(13.5, 14); g.lineTo(6.5, 14); g.lineTo(6.5, 10); }
-  else g.arc(10, 10, 3.5, 0, 7);
-  g.fill();
-  g.fillStyle = '#22201f'; g.font = lletra; g.textBaseline = 'middle'; g.fillText(text, 19, 10.5);
-  return g.getImageData(0, 0, w * k, h * k);
-}
+let punts = [], atribuit = false, pendentPunts = 0;
 async function carregaPunts() {
   try {
-    const punts = await (await fetch('punts.json')).json();
-    const features = punts.map(([tipus, nom, lon, lat, extra], i) => {
-      map.addImage('punt-' + i, etiqueta(tipus, tipus === 'p' ? `${nom} ${extra} m` : nom), { pixelRatio: 2 });
+    const llista = await (await fetch('punts.json')).json();
+    punts = llista.map(([tipus, nom, lon, lat, extra]) => {
+      const e = el('div', { className: 'ref ' + tipus, textContent: tipus === 'p' ? `${nom} ${extra} m` : nom });
       // Ordre de preferència quan no hi caben tots: poblacions grans, cims alts, la resta
-      const ordre = tipus === 'v' ? (extra ? 0 : 3) : tipus === 'r' ? 2 : extra >= 2500 ? 1 : 4;
-      return { type: 'Feature', properties: { icona: 'punt-' + i, ordre }, geometry: { type: 'Point', coordinates: [lon, lat] } };
+      const ordre = tipus === 'v' ? (extra ? 0 : 3) : tipus === 'r' ? 2 : extra >= 2400 ? 1 : 4;
+      return { p: [lon, lat], ordre, visible: false,
+        marcador: new maplibregl.Marker({ element: e, anchor: 'bottom', opacityWhenCovered: '0' }).setLngLat([lon, lat]) };
     });
-    map.addSource('punts', { type: 'geojson', data: { type: 'FeatureCollection', features },
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
-    map.addLayer({ id: 'punts', type: 'symbol', source: 'punts',
-      layout: { 'icon-image': ['get', 'icona'], 'icon-anchor': 'bottom', 'symbol-sort-key': ['get', 'ordre'], 'icon-padding': 4 } });
     mostraPunts();
   } catch (e) { console.warn('Punts de referència no disponibles', e); }
 }
 // Es veuen amb una ruta oberta o amb la foto aèria, que no porta noms
 function mostraPunts() {
-  if (map.getLayer('punts')) map.setLayoutProperty('punts', 'visibility', actual || $('#borto').getAttribute('aria-pressed') === 'true' ? 'visible' : 'none');
+  if (pendentPunts) return;
+  pendentPunts = setTimeout(() => { pendentPunts = 0; collocaPunts(); }, 150);
 }
+function collocaPunts() {
+  if (!punts.length) return;
+  const si = actual || $('#borto').getAttribute('aria-pressed') === 'true';
+  const { clientWidth: w, clientHeight: h } = map.getContainer(), m = marge();
+  const c = map.getCenter().toArray(), baix = map.getPitch() > 70, rumb = map.getBearing();
+  // En vol baix només es mira cap endavant: es descarta el que queda darrere de la càmera
+  const r = rumb * Math.PI / 180, ull = [c[0] - Math.sin(r) * 400 / (111320 * Math.cos(c[1] * Math.PI / 180)), c[1] - Math.cos(r) * 400 / 110540];
+  const caixes = [], max = w <= 700 ? 8 : 16;
+  const candidats = !si ? [] : punts.map(q => ({ q, d: Dades.metres(c, q.p) }))
+    .filter(({ q, d }) => d < (baix ? 14000 : 40000) && (!baix || Math.abs(((rumbCap(ull, q.p) - rumb + 540) % 360) - 180) < 50))
+    .sort((x, y) => (x.q.ordre * 2500 + x.d) - (y.q.ordre * 2500 + y.d));
+  const tria = new Set();
+  for (const { q } of candidats) {
+    if (tria.size >= max) break;
+    const xy = map.project(q.p), ample = q.marcador.getElement().textContent.length * 3.6 + 16;
+    const caixa = [xy.x - ample, xy.y - 30, xy.x + ample, xy.y + 2];
+    // Fora de la pantalla, sota el panell o trepitjant una altra etiqueta
+    if (caixa[0] < (w > 700 ? m.left - 10 : 0) || caixa[2] > w || caixa[1] < 0 || caixa[3] > (w > 700 ? h : h - m.bottom + 20)) continue;
+    if (caixes.some(o => caixa[0] < o[2] && caixa[2] > o[0] && caixa[1] < o[3] && caixa[3] > o[1])) continue;
+    caixes.push(caixa); tria.add(q);
+  }
+  for (const q of punts) {
+    if (tria.has(q) === q.visible) continue;
+    q.visible = !q.visible;
+    q.visible ? q.marcador.addTo(map) : q.marcador.remove();
+  }
+  if (tria.size && !atribuit) {
+    atribuit = true;
+    map.addSource('osm', { type: 'geojson', data: buit, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+    map.addLayer({ id: 'osm', type: 'circle', source: 'osm' });
+  }
+}
+map.on('move', mostraPunts);
+map.on('idle', mostraPunts);
 
 /* ---------- Inici ---------- */
 (async () => {

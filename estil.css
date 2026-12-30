@@ -49,3 +49,10 @@ body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:
  #capes{right:auto;left:10px;top:calc(10px + env(safe-area-inset-top))}
  input[type=search],select{font-size:16px}
 }
+
+.ref{background:#ffffffee;color:#22201f;font:600 12px system-ui,sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px #0005;margin-top:-7px}
+.ref::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#ffffffee}
+.ref::before{margin-right:4px}
+.ref.p::before{content:"▲";color:#7a4a21}
+.ref.v::before{content:"●";color:#22201f}
+.ref.r::before{content:"⌂";color:#c8414b}
