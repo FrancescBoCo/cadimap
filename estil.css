@@ -61,3 +61,5 @@ body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:
 .ref.cercat::before{color:#fff}
 .ref.cercat::after{border-top-color:#22201f}
 .descarrega{display:block;width:100%;text-align:center;margin-top:8px;font-weight:700}
+.marca{font-size:19px;font-weight:800;line-height:1.2}
+header .marca span{font-size:inherit;font-weight:300;opacity:1}
