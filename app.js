@@ -8,7 +8,8 @@ const CAPES = {
 };
 const MEMORIA = 'cadi-mapes-v1';
 const PARC = [1.40, 42.17, 2.04, 42.40];
-const COLORS = ['#c8414b', '#6b5bb5', '#d9731f', '#1f8a70', '#1e6fb8', '#a3367f'];
+// Color de cada ruta segons la dificultat
+const COLORS = { 'Molt fàcil': '#1a9641', 'Fàcil': '#1a9641', 'Moderada': '#f2c500', 'Exigent': '#f57c00', 'Molt exigent': '#d7191c' };
 
 // El relleu de l'ICGC s'acaba a la frontera: Andorra i França s'omplen amb Terrain Tiles (dades obertes)
 const RELLEU_MON = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
@@ -170,7 +171,7 @@ const el = (tag, props = {}, ...fills) => { const e = Object.assign(document.cre
 
 function ordena() {
   rutes.sort((a, b) => a.nom.localeCompare(b.nom, 'ca', { numeric: true }));
-  rutes.forEach((r, i) => { r.color = COLORS[i % COLORS.length]; r.etiqueta = numero(r) || String(i + 1); });
+  rutes.forEach((r, i) => { r.color = COLORS[r.dificultat] || '#666'; r.etiqueta = numero(r) || String(i + 1); });
 }
 function filtrades() {
   const q = $('#cerca').value.trim().toLowerCase(), f = $('#filtre').value, o = $('#ordre').value;
@@ -209,6 +210,7 @@ function tramsPendent(r) {
 function badge(r) {
   const b = el('span', { className: 'num', textContent: r.etiqueta });
   b.style.background = r.color;
+  if (r.color === '#f2c500') b.style.color = '#22201f';
   return b;
 }
 function pinta() {
@@ -221,19 +223,58 @@ function pinta() {
   $('#recompte').textContent = rutes.length ? `${filtrades().length} de ${rutes.length} rutes` : '';
   map.setPaintProperty('linia', 'line-width', actual ? 5 : 3.5);
   map.setPaintProperty('vora', 'line-width', actual ? 8 : 6);
-  // A la vista general només hi ha els números; el traçat apareix en apropar-se
-  for (const capa of ['vora', 'linia']) map.setLayerZoomRange(capa, actual ? 0 : 12, 24);
-  map.getSource('rutes').setData({ type: 'FeatureCollection', features: actual ? tramsPendent(actual) : l.map(r => ({
-    type: 'Feature', properties: { id: r.id, color: r.color },
-    geometry: { type: 'MultiLineString', coordinates: r.segs.map(s => s.map(p => [p[0], p[1]])) } })) });
-  marcadors.forEach(m => m.remove());
-  marcadors = l.map(r => {
-    const b = badge(r);
-    b.title = r.nom;
-    b.onclick = e => { e.stopPropagation(); tria(r); };
-    return new maplibregl.Marker({ element: b }).setLngLat(r.perfil[0].p).addTo(map);
-  });
+  pintaMapa();
 }
+// Per sota d'aquest zoom les rutes s'agrupen; per sobre es veuen les que són a la pantalla
+const ZOOM_DETALL = 11.5;
+// Punts repartits al llarg de la ruta: el 80 % han de ser dins de la zona visible
+function aLaVista(r) {
+  r.mostra ||= Array.from({ length: 40 }, (_, i) => aDistancia(r, r.dist * (i + .5) / 40).p);
+  const { clientWidth: w, clientHeight: h } = map.getContainer(), m = marge();
+  const x0 = w > 700 ? m.left - 20 : 0, y1 = w > 700 ? h : h - m.bottom + 20;
+  const limits = map.getBounds();
+  return r.mostra.filter(p => {
+    if (!limits.contains(p)) return false;
+    const q = map.project(p);
+    return q.x >= x0 && q.x <= w && q.y >= 0 && q.y <= y1;
+  }).length >= 32;
+}
+function marcadorRuta(r) {
+  const b = badge(r);
+  b.title = r.nom;
+  b.onclick = e => { e.stopPropagation(); tria(r); };
+  return new maplibregl.Marker({ element: b }).setLngLat(r.perfil[0].p).addTo(map);
+}
+function marcadorGrup(g) {
+  if (g.rutes.length === 1) return marcadorRuta(g.rutes[0]);
+  const b = el('span', { className: 'grup', textContent: g.rutes.length, title: `${g.rutes.length} rutes` });
+  const inicis = g.rutes.map(r => r.perfil[0].p);
+  const centre = [0, 1].map(k => inicis.reduce((t, p) => t + p[k], 0) / inicis.length);
+  b.onclick = e => { e.stopPropagation(); map.easeTo({ center: centre, zoom: Math.min(14, Math.max(ZOOM_DETALL + .1, map.getZoom() + 1.5)), padding: marge(), duration: 900 }); };
+  return new maplibregl.Marker({ element: b }).setLngLat(centre).addTo(map);
+}
+let pintat = '';
+function pintaMapa(siCanvia) {
+  const detall = map.getZoom() >= ZOOM_DETALL;
+  const l = actual ? [actual] : detall ? filtrades().filter(aLaVista) : filtrades();
+  // Agrupa els inicis que a la pantalla queden a menys de 55 píxels
+  const grups = [];
+  for (const r of l) {
+    const xy = map.project(r.perfil[0].p);
+    const g = !actual && !detall && grups.find(g => Math.hypot(g.x - xy.x, g.y - xy.y) < 55);
+    g ? g.rutes.push(r) : grups.push({ x: xy.x, y: xy.y, rutes: [r] });
+  }
+  const clau = grups.map(g => g.rutes.map(r => r.id).join()).join('|');
+  if (siCanvia && clau === pintat) return;
+  pintat = clau;
+  const linies = actual ? tramsPendent(actual) : !detall ? [] : l.map(r => ({
+    type: 'Feature', properties: { id: r.id, color: r.color },
+    geometry: { type: 'MultiLineString', coordinates: r.segs.map(s => s.map(p => [p[0], p[1]])) } }));
+  map.getSource('rutes').setData({ type: 'FeatureCollection', features: linies });
+  marcadors.forEach(m => m.remove());
+  marcadors = grups.map(marcadorGrup);
+}
+map.on('moveend', () => { if (!actual && map.getSource('rutes')) pintaMapa(true); });
 function enquadra(llista, opts = {}) {
   if (!llista.length) return;
   const b = new maplibregl.LngLatBounds();

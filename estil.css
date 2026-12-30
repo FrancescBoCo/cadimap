@@ -56,3 +56,4 @@ body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:
 .ref.p::before{content:"▲";color:#7a4a21}
 .ref.v::before{content:"●";color:#22201f}
 .ref.r::before{content:"⌂";color:#c8414b}
+.grup{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#22201f;color:#fff;font-weight:700;font-size:15px;border:3px solid #fff;box-shadow:0 1px 6px #0006;cursor:pointer}
