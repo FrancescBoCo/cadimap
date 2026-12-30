@@ -398,7 +398,7 @@ function perfil(cursor) {
   const alt = aDistancia(actual, cursor).h;
   g.fillStyle = '#22201f'; g.fillRect(X(cursor), 24, 1.5, h - 42);
   g.font = '600 13px system-ui'; g.textAlign = 'left';
-  g.fillText(`Km ${km(cursor).replace(' km', '')}${alt == null ? '' : ' · ' + Math.round(alt) + ' m d’altitud'}`, 8, 17);
+  g.fillText(`${km(cursor)}${alt == null ? '' : ' · ' + Math.round(alt) + ' m d’altitud'}`, 8, 17);
 }
 function aDistancia(r, d) {
   const P = r.perfil;
