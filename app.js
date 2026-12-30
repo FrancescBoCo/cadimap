@@ -221,6 +221,8 @@ function pinta() {
   $('#recompte').textContent = rutes.length ? `${filtrades().length} de ${rutes.length} rutes` : '';
   map.setPaintProperty('linia', 'line-width', actual ? 5 : 3.5);
   map.setPaintProperty('vora', 'line-width', actual ? 8 : 6);
+  // A la vista general només hi ha els números; el traçat apareix en apropar-se
+  for (const capa of ['vora', 'linia']) map.setLayerZoomRange(capa, actual ? 0 : 12, 24);
   map.getSource('rutes').setData({ type: 'FeatureCollection', features: actual ? tramsPendent(actual) : l.map(r => ({
     type: 'Feature', properties: { id: r.id, color: r.color },
     geometry: { type: 'MultiLineString', coordinates: r.segs.map(s => s.map(p => [p[0], p[1]])) } })) });
