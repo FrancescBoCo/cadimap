@@ -168,7 +168,9 @@ function etiquetaRefugis() {
   etiquetesRefugi.forEach(m => m.remove()); etiquetesRefugi = [];
   if (!actives.pois || map.getZoom() < 12) return;
   const vista = map.getBounds();
-  etiquetesRefugi = tots().filter(f => ['guardat', 'lliure'].includes(f.properties.tipus) && f.properties.nom && vista.contains(f.geometry.coordinates))
+  // Si el punt de referència ja en mostra el nom (⌂), no se'n posa un segon
+  const jaHiEs = f => punts.some(q => q.visible && q.ordre === 2 && Dades.metres(q.p, f.geometry.coordinates) < 250);
+  etiquetesRefugi = tots().filter(f => esRefugi(f) && f.properties.nom && vista.contains(f.geometry.coordinates) && !jaHiEs(f))
     .slice(0, esMobil() ? 6 : 12).map(f => new maplibregl.Marker({ element: el('div', { className: 'ref', textContent: f.properties.nom }), anchor: 'bottom', offset: [0, -12] })
       .setLngLat(f.geometry.coordinates).addTo(map));
 }
