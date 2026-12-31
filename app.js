@@ -365,8 +365,8 @@ function tria(r) {
   pinta(); perfil(); relleu(true); temps(r);
   // Sense connexió es manté el mapa topogràfic: la foto pot no estar descarregada
   if (navigator.onLine) foto(true);
-  const p = r.perfil[0].p, q = aDistancia(r, Math.min(r.dist, 450)).p;
-  map.flyTo({ center: p, zoom: 14.3, pitch: 64, bearing: rumbCap(p, q), padding: marge(), duration: 2500 });
+  // Vista general de tota la ruta; la visualització només comença amb el botó
+  enquadra([r], { duration: 1800 });
 }
 $('#enrere').onclick = () => {
   atura(); actual = null; punt.remove(); foto(false); if (map.getTerrain()) relleu(true);
