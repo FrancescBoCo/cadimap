@@ -191,12 +191,16 @@ const map = new maplibregl.Map({
       topo: raster('topo'), orto: raster('orto'),
       dem: { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 512, maxzoom: 13, encoding: 'mapbox',
         attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Relleu exterior: Terrain Tiles</a>' },
+      // Amb internet: foto aèria i malla del relleu més detallades. Sense, les normals, que són les descarregades
+      'orto-hd': { ...raster('orto'), tileSize: 128, maxzoom: 19 },
+      'dem-hd': { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 256, maxzoom: 13, encoding: 'mapbox' },
       rutes: { type: 'geojson', data: buit },
       contorn: { type: 'geojson', data: contorn(zona()) }
     },
     layers: [
       { id: 'topo', type: 'raster', source: 'topo' },
       { id: 'orto', type: 'raster', source: 'orto', layout: { visibility: 'none' } },
+      { id: 'orto-hd', type: 'raster', source: 'orto-hd', layout: { visibility: 'none' } },
       { id: 'vel', type: 'fill', source: 'contorn', filter: ['==', ['get', 'tipus'], 'vel'], paint: { 'fill-color': '#1f3d2b', 'fill-opacity': .16 } },
       { id: 'contorn-fons', type: 'line', source: 'contorn', filter: ['==', ['get', 'tipus'], 'vora'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': .85 } },
       { id: 'contorn', type: 'line', source: 'contorn', filter: ['all', ['==', ['get', 'tipus'], 'vora'], ['!', ['get', 'aprox']]], layout: { 'line-join': 'round' }, paint: { 'line-color': '#1f5c36', 'line-width': 3 } },
@@ -214,9 +218,11 @@ if (!matchMedia('(max-width:700px), (pointer:coarse)').matches) map.addControl(n
 let preparat = new Promise(ok => map.once('style.load', ok));
 let rutes = [], actual = null, marcadors = [];
 
+// Alta definició només amb internet i si el mòbil no demana estalviar dades
+const altaDefinicio = () => navigator.onLine && !navigator.connection?.saveData;
 function relleu(si, exageracio = 1.25) {
   $('#b3d').setAttribute('aria-pressed', si);
-  map.setTerrain(si ? { source: 'dem', exaggeration: exageracio } : null);
+  map.setTerrain(si ? { source: altaDefinicio() ? 'dem-hd' : 'dem', exaggeration: exageracio } : null);
 }
 $('#b3d').onclick = () => {
   const si = !map.getTerrain();
@@ -225,10 +231,18 @@ $('#b3d').onclick = () => {
 };
 function foto(si) {
   $('#borto').setAttribute('aria-pressed', si);
+  // La normal es queda a sota: es veu mentre arriba la detallada i si la xarxa falla
   map.setLayoutProperty('orto', 'visibility', si ? 'visible' : 'none');
+  map.setLayoutProperty('orto-hd', 'visibility', si && altaDefinicio() ? 'visible' : 'none');
   mostraPunts();
 }
 $('#borto').onclick = () => foto($('#borto').getAttribute('aria-pressed') !== 'true');
+function canviXarxa() {
+  if (map.getTerrain()) relleu(true, map.getTerrain().exaggeration);
+  if (map.getLayer('orto-hd')) foto($('#borto').getAttribute('aria-pressed') === 'true');
+}
+addEventListener('online', canviXarxa);
+addEventListener('offline', canviXarxa);
 
 // El mateix criteri que a estil.css: un mòbil en vertical porta el panell a baix, encara que demani la web d'escriptori
 const esMobil = () => matchMedia('(max-width:700px), (pointer:coarse) and (orientation:portrait)').matches;
