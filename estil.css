@@ -128,7 +128,8 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 .clau{display:flex;flex-wrap:wrap;gap:4px 10px}
 .clau span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:2px;background:var(--c);margin-right:4px}
 #sol-caixa{display:flex;gap:10px;align-items:center}
-#sol-caixa input{flex:1;accent-color:var(--verd-fosc)}
+#sol-text{min-width:4.2em}
+#sol-caixa input{flex:1;min-width:0;accent-color:var(--verd-fosc)}
 .fitxa a{color:var(--verd-fosc)}
 #capes-avis:empty{display:none}
 .fitxa{font:14px/1.5 system-ui,sans-serif}

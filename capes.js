@@ -4,20 +4,25 @@ const posaLink = (href, text) => el('a', { href, textContent: text, target: '_bl
 
 /* ---------- Relleu: alçades de cada tessel·la ---------- */
 const alçades = new Map();
-function llegeixDem(z, x, y, signal) {
-  const k = `${z}/${x}/${y}`;
-  if (!alçades.has(k)) {
-    const p = (async () => {
-      const { img, cv } = await pixels(await tessella('dem', z, x, y, signal));
-      const d = img.data, h = new Float32Array(cv.width * cv.height);
-      for (let i = 0; i < h.length; i++) h[i] = -10000 + (d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2]) * 0.1;
-      return { n: cv.width, h };
-    })();
-    p.catch(() => alçades.delete(k));
-    alçades.set(k, p);
-    if (alçades.size > 40) alçades.delete(alçades.keys().next().value);
-  }
-  return alçades.get(k);
+// salt = 2 deixa la tessel·la a 256 punts, prou per a les ombres. La lectura es comparteix entre
+// tessel·les, per això no es pot cancel·lar quan només una d'elles deixa de fer falta.
+function llegeixDem(z, x, y, salt = 1) {
+  const k = `${z}/${x}/${y}/${salt}`;
+  let p = alçades.get(k);
+  if (p) { alçades.delete(k); alçades.set(k, p); return p; }
+  p = (async () => {
+    const { img, cv } = await pixels(await tessella('dem', z, x, y));
+    const d = img.data, n = cv.width / salt, h = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = (j * salt * cv.width + i * salt) * 4;
+      h[j * n + i] = -10000 + (d[o] * 65536 + d[o + 1] * 256 + d[o + 2]) * 0.1;
+    }
+    return { n, h };
+  })();
+  p.catch(() => alçades.delete(k));
+  alçades.set(k, p);
+  if (alçades.size > 120) alçades.delete(alçades.keys().next().value);
+  return p;
 }
 const latDe = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
 const metresPixel = (z, y, n) => 40075016 * Math.cos(latDe(y + .5, z) * Math.PI / 180) / 2 ** z / n;
@@ -30,8 +35,8 @@ async function imatge(mida, omple) {
 
 /* ---------- Pendents ---------- */
 const CLASSES = [[45, [128, 0, 160]], [40, [215, 25, 28]], [35, [245, 124, 0]], [30, [245, 205, 0]]];
-async function pendents(z, x, y, signal) {
-  const { n, h } = await llegeixDem(z, x, y, signal), m = metresPixel(z, y, n);
+async function pendents(z, x, y) {
+  const { n, h } = await llegeixDem(z, x, y), m = metresPixel(z, y, n);
   const a = (i, j) => h[Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i))];
   return imatge(n, d => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -56,17 +61,18 @@ function sol(data, lat, lon) {
   return { alt: Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(H)),
     az: Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(f) - Math.sin(f) * Math.cos(H)) };
 }
-async function ombres(data, z, x, y, signal) {
+async function ombres(data, z, x, y) {
   const lon = (x + .5) / 2 ** z * 360 - 180, s = sol(data, latDe(y + .5, z), lon);
-  const centre = await llegeixDem(z, x, y, signal), n = centre.n, mida = 256, pas = n / mida;
-  // Les muntanyes veïnes també fan ombra
-  const veines = {};
-  await Promise.all([-1, 0, 1].flatMap(i => [-1, 0, 1].map(async j => {
-    veines[`${i},${j}`] = await llegeixDem(z, x + i, y + j, signal).catch(() => null);
+  const centre = await llegeixDem(z, x, y, 2), n = centre.n, mida = 256, pas = n / mida;
+  // Les muntanyes veïnes també fan ombra: només cal llegir les que queden cap al sol
+  const veines = {}, cap = v => v > 0 ? [0, 1] : [-1, 0];
+  await Promise.all(cap(Math.sin(s.az)).flatMap(i => cap(-Math.cos(s.az)).map(async j => {
+    veines[`${i},${j}`] = i || j ? await llegeixDem(z, x + i, y + j, 2).catch(() => null) : centre;
   })));
   const a = (i, j) => {
     const ti = Math.floor(i / n), tj = Math.floor(j / n), t = veines[`${ti},${tj}`];
-    return t ? t.h[Math.floor(j - tj * n) * n + Math.floor(i - ti * n)] : -1e4;
+    if (t) return t.h[Math.floor(j - tj * n) * n + Math.floor(i - ti * n)];
+    return ti || tj ? -1e4 : centre.h[Math.floor(j) * n + Math.floor(i)];
   };
   const m = metresPixel(z, y, n), ux = Math.sin(s.az), uy = -Math.cos(s.az), t = Math.tan(s.alt);
   const sx = Math.sin(s.az) * Math.cos(s.alt), sy = Math.cos(s.az) * Math.cos(s.alt), sz = Math.sin(s.alt);
@@ -86,7 +92,8 @@ async function ombres(data, z, x, y, signal) {
 
 maplibregl.addProtocol('terreny', async (params, ab) => {
   const [tipus, z, x, y] = params.url.slice('terreny://'.length).split('/');
-  return { data: tipus === 'pendent' ? await pendents(+z, +x, +y, ab.signal) : await ombres(+tipus.slice(4), +z, +x, +y, ab.signal) };
+  if (ab.signal.aborted) throw new DOMException('cancel·lat', 'AbortError');
+  return { data: tipus === 'pendent' ? await pendents(+z, +x, +y) : await ombres(+tipus.slice(4), +z, +x, +y) };
 });
 
 const hora = min => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
@@ -222,7 +229,7 @@ function rasterTerreny(id, tiles, maxzoom, opacitat) {
 const mostra = (id, si) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', si ? 'visible' : 'none');
 function aplicaCapes() {
   if (!map.getLayer('vel')) return;
-  if (actives.sol) rasterTerreny('sol', urlSol(), 12, 1);
+  if (actives.sol) rasterTerreny('sol', urlSol(), 11, 1);
   if (actives.pendent) rasterTerreny('pendent', ['terreny://pendent/{z}/{x}/{y}'], 13, .85);
   if (actives.pois) capaPois();
   mostra('sol', actives.sol);
@@ -247,14 +254,23 @@ for (const [id, nom] of [['#c-pois', 'pois'], ['#c-pendent', 'pendent'], ['#c-so
     errorPois = 0;
     aplicaCapes();
   };
-const ara = new Date(), minuts = ara.getHours() * 60 + Math.round(ara.getMinutes() / 30) * 30;
-$('#sol-hora').value = minuts >= 9 * 60 && minuts <= 17 * 60 ? minuts : 12 * 60;
-let esperaSol = 0;
-$('#sol-hora').oninput = () => {
-  $('#sol-text').textContent = hora(+$('#sol-hora').value);
+// El control va de la sortida a la posta del sol d'avui al centre de Catalunya
+const ambSol = [...Array(96).keys()].map(i => i * 15).filter(min => sol(new Date().setHours(0, min, 0, 0), 42.3, 1.7).alt > 0);
+const ara = new Date(), minuts = ara.getHours() * 60 + Math.round(ara.getMinutes() / 15) * 15;
+Object.assign($('#sol-hora'), { min: ambSol[0], max: ambSol.at(-1), step: 15 });
+$('#sol-hora').value = ambSol.includes(minuts) ? minuts : 12 * 60;
+let esperaSol = 0, calculantSol = false;
+const textSol = () => $('#sol-text').textContent = hora(+$('#sol-hora').value) + (calculantSol ? ' …' : '');
+function mouSol() {
   clearTimeout(esperaSol);
-  esperaSol = setTimeout(() => map.getSource('sol')?.setTiles(urlSol()), 250);
-};
-$('#sol-text').textContent = hora(+$('#sol-hora').value);
+  calculantSol = true; textSol();
+  esperaSol = setTimeout(() => {
+    map.getSource('sol')?.setTiles(urlSol());
+    map.once('idle', () => { calculantSol = false; textSol(); });
+    map.triggerRepaint();
+  }, 200);
+}
+$('#sol-hora').oninput = mouSol;
+textSol();
 map.on('zoomend', avisCapes);
 map.on('moveend', () => { carregaPois(); etiquetaRefugis(); });
