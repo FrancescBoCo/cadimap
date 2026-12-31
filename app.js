@@ -367,8 +367,6 @@ function tria(r) {
   if (navigator.onLine) foto(true);
   const p = r.perfil[0].p, q = aDistancia(r, Math.min(r.dist, 450)).p;
   map.flyTo({ center: p, zoom: 14.3, pitch: 64, bearing: rumbCap(p, q), padding: marge(), duration: 2500 });
-  vol = { espera: setTimeout(() => { vol = null; vola(); }, 2600) };
-  botoVol(true);
 }
 $('#enrere').onclick = () => {
   atura(); actual = null; punt.remove(); foto(false); if (map.getTerrain()) relleu(true);
