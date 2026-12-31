@@ -76,7 +76,7 @@ header .marca span{font-size:inherit;font-weight:300;opacity:1}
 .zones li{display:flex}
 .zona{display:flex;flex-direction:column;flex:1;gap:6px;background:#fff;border:1px solid var(--linia);border-radius:14px;padding:0 16px 16px;overflow:hidden;color:inherit;text-decoration:none}
 /* Il·lustracions a dues tintes: verd i blanc */
-.zona svg{--tinta:#5fae76;display:block;width:calc(100% + 32px);height:auto;aspect-ratio:5/3;margin:0 -16px 6px;background:var(--tinta)}
+.zona .mapa-zona,.zona svg{--tinta:#5fae76;display:block;width:calc(100% + 32px);max-width:none;height:auto;aspect-ratio:5/3;margin:0 -16px 6px;background:var(--tinta)}
 .zona b{font-size:19px;line-height:1.25}
 .zona span{margin-top:auto;font-size:14px;color:var(--verd-fosc);font-weight:600}
 .zona a{color:inherit}
@@ -84,3 +84,4 @@ a.zona:hover,a.zona:focus-visible{border-color:#5fae76;box-shadow:0 6px 18px #1f
 .aviat b{opacity:.6}
 .aviat span{color:var(--gris)}
 .inici{flex:1;color:inherit;text-decoration:none}
+.credits{margin-top:18px;font-size:12px;color:var(--gris)}
