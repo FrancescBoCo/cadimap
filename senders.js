@@ -27,8 +27,9 @@ async function baixaMarcats(z, [o, s, e, n], signal) {
         const l = linies.at(-1), c = [+p.lon.toFixed(5), +p.lat.toFixed(5)];
         l.push(c);
       }
-      trams.set(m.ref, { type: 'Feature', properties: { gr: RANG[rel.tags.network] < 2, ref: rel.tags.ref || '' },
-        geometry: { type: 'MultiLineString', coordinates: linies.filter(l => l.length > 1) } });
+      const dins = linies.filter(l => l.length > 1);
+      if (dins.length) trams.set(m.ref, { type: 'Feature', properties: { gr: RANG[rel.tags.network] < 2, ref: rel.tags.ref || '' },
+        geometry: { type: 'MultiLineString', coordinates: dins } });
     }
   const c = await memoria();
   await c.put(clauMarcats(z), new Response(JSON.stringify({ type: 'FeatureCollection', features: [...trams.values()] }),
