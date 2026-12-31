@@ -340,6 +340,19 @@ function enquadra(llista, opts = {}) {
   const p = map.getTerrain() ? 45 : 0;
   map.easeTo({ ...cam, zoom: cam.zoom - (p ? 0.45 : 0), pitch: p, duration: 900, ...opts });
 }
+// Previsió oficial de Meteocat (giny) del municipi més proper a l'inici de la ruta
+let municipis = null;
+async function temps(r) {
+  const caixa = $('#temps');
+  caixa.replaceChildren();
+  if (!navigator.onLine) return caixa.append(el('p', { textContent: 'La previsió del temps necessita connexió.' }));
+  try { municipis ||= await (await fetch('municipis.json')).json(); } catch { return; }
+  if (actual !== r) return;
+  const lluny = m => Dades.metres(r.perfil[0].p, [m[1], m[2]]);
+  const [codi, , , nom] = municipis.reduce((a, b) => lluny(b) < lluny(a) ? b : a);
+  caixa.replaceChildren(el('iframe', { title: `Previsió del temps a ${nom}`,
+    src: `https://static-m.meteo.cat/ginys/municipal8d?location=${codi}&language=ca&color=2c3e50&tempFormat=%C2%BAC&target=_blank` }));
+}
 function tria(r) {
   atura(); actual = r;
   $('#vista-llista').hidden = true; $('#vista-ruta').hidden = false;
@@ -349,7 +362,7 @@ function tria(r) {
     ['Desnivell +', r.puja == null ? '—' : Math.round(r.puja) + ' m'], ['Desnivell −', r.baixa == null ? '—' : Math.round(r.baixa) + ' m'],
     ['Altitud mín. i màx.', r.min == null ? '—' : `${Math.round(r.min)} – ${Math.round(r.max)} m`], [r.oficial ? 'Dificultat' : 'Dificultat orientativa', r.dificultat]];
   $('#r-dades').replaceChildren(...d.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }))));
-  pinta(); perfil(); relleu(true);
+  pinta(); perfil(); relleu(true); temps(r);
   // Sense connexió es manté el mapa topogràfic: la foto pot no estar descarregada
   if (navigator.onLine) foto(true);
   const p = r.perfil[0].p, q = aDistancia(r, Math.min(r.dist, 450)).p;
