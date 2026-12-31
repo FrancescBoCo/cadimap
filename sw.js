@@ -1,5 +1,5 @@
 // Desa la web al dispositiu perquè s'obri sense cobertura. Puja la versió quan canviïs fitxers.
-const VERSIO = 'cadi-web-v63';
+const VERSIO = 'cadi-web-v64';
 const FITXERS = ['./', 'index.html', 'estil.css', 'dades.js', 'contorns.js', 'app.js', 'camina.js', 'senders.js', 'capes.js', 'manifest.webmanifest',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/fflate.js', 'vendor/shp.min.js',
   'icones/camins-192.png', 'icones/camins-180.png', 'icones/camins-32.png', 'icones/icona.svg', 'icones/camins-512.png', 'rutes/rutes.json', 'punts.json', 'pobles.json', 'municipis.json', 'portada.js'];

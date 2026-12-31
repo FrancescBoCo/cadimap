@@ -140,3 +140,5 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 #portada .cap h2{font-size:56px;letter-spacing:-1.5px;color:#1f4a2e}
 #portada .cap p{margin:12px 0 0;line-height:1.5;color:var(--text)}
 @media (max-width:520px){#portada .cap{padding:20px}#portada .cap h2{font-size:48px}#portada .cap p{font-size:16px}}
+.peu-web{margin-top:20px;padding-top:16px;border-top:1px solid #d7e9da;text-align:center;font-size:14px}
+.peu-web a{color:var(--verd-fosc);font-weight:700}
