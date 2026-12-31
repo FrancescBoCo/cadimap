@@ -8,10 +8,40 @@ const CAPES = {
 };
 const MEMORIA = 'cadi-mapes-v1';
 const PARC = [1.40, 42.17, 2.04, 42.40];
-// Portada: sense zona a l'adreça es trien les zones; amb #cadi s'entra al mapa
-const portada = () => { document.getElementById('portada').hidden = location.hash === '#cadi'; };
+// Portada: sense zona a l'adreça es trien les zones; amb #cadi, #costa o #aigues s'entra al mapa
+const ZONES = {
+  cadi: { nom: 'Cadí Moixeró' },
+  costa: { nom: 'Costa Brava', limits: [[2.75, 41.65], [3.35, 42.45]] },
+  aigues: { nom: 'Aigüestortes', limits: [[.76, 42.49], [1.1, 42.65]], web: 'https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/' }
+};
+const zona = () => Object.hasOwn(ZONES, location.hash.slice(1)) ? location.hash.slice(1) : null;
+// Zones que encara no tenen rutes
+const senseRutes = () => !!ZONES[zona()]?.limits;
+function portada() {
+  const z = zona();
+  document.getElementById('portada').hidden = !!z;
+  if (!z) return;
+  document.querySelector('.marca span').textContent = ZONES[z].nom;
+  document.body.classList.toggle('sense-rutes', senseRutes());
+  document.getElementById('aviat-web').hidden = !ZONES[z].web;
+  if (ZONES[z].web) document.getElementById('aviat-web').href = ZONES[z].web;
+}
 portada();
-addEventListener('hashchange', () => { portada(); if (location.hash !== '#cadi') atura(); });
+let zonaOberta = zona();
+addEventListener('hashchange', () => {
+  portada(); atura();
+  const z = zona();
+  if (!z || z === zonaOberta) return;
+  zonaOberta = z;
+  if (actual) $('#enrere').click();
+  vesAZona();
+});
+function vesAZona() {
+  pinta();
+  const l = ZONES[zona()]?.limits;
+  if (l) map.fitBounds(l, { padding: marge(), pitch: 0, bearing: 0, duration: 0 });
+  else enquadra(rutes, { duration: 0 });
+}
 // Color de cada ruta segons la dificultat
 const COLORS = { 'Molt fàcil': '#1a9641', 'Fàcil': '#1a9641', 'Moderada': '#f2c500', 'Exigent': '#f57c00', 'Molt exigent': '#d7191c' };
 
@@ -122,7 +152,7 @@ const raster = capa => ({ type: 'raster', tiles: [`cadi://${capa}/{z}/{x}/{y}`],
 const buit = { type: 'FeatureCollection', features: [] };
 const map = new maplibregl.Map({
   container: 'mapa', center: [1.72, 42.285], zoom: 11.2, minZoom: 8, maxZoom: 19.5, maxPitch: 85,
-  maxBounds: [[0.5, 41.6], [3.0, 43.0]], attributionControl: { compact: true },
+  maxBounds: [[0.2, 41.3], [3.8, 43.1]], attributionControl: { compact: true },
   style: {
     version: 8,
     sky: { 'sky-color': '#8fc0ea', 'horizon-color': '#e8f1f8', 'fog-color': '#dfe8ee', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 },
@@ -315,7 +345,7 @@ function marcadorGrup(g) {
 let pintat = '';
 function pintaMapa(siCanvia) {
   const detall = map.getZoom() >= ZOOM_DETALL;
-  const l = actual ? [actual] : detall ? filtrades().filter(aLaVista) : filtrades();
+  const l = senseRutes() ? [] : actual ? [actual] : detall ? filtrades().filter(aLaVista) : filtrades();
   // Agrupa els inicis que a la pantalla queden a menys de 55 píxels
   const grups = [];
   for (const r of l) {
@@ -707,6 +737,7 @@ map.on('idle', mostraPunts);
   try { desades = await Dades.totes(); } catch { /* mode privat */ }
   for (const t of [...publicades, ...desades]) await afegeix(t.nom, t.segs, oficials.get(t.nom));
   ordena(); pinta(); enquadra(rutes, { duration: 0 });
+  if (senseRutes()) vesAZona();
   carregaPobles(); carregaPunts();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
