@@ -39,10 +39,14 @@ function posicio({ coords }) {
   camina.primer = false;
 }
 
+// Encara que la ubicació del telèfon estigui activada, el navegador necessita el seu propi permís
+const AJUDA_PERMIS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  ? 'El navegador no té permís. A l’iPhone: Ajustos › Privacitat i seguretat › Localització › Llocs web de Safari (o Chrome) › «Mentre s’usa». Després torna a carregar la pàgina.'
+  : 'El navegador no té permís. Toca el cadenat o la icona del costat de l’adreça › Permisos › Ubicació › Permet. Revisa també que Chrome tingui permís d’ubicació als Ajustos del telèfon.';
 function error(e) {
   if (!camina) return;
   $('#cam-dades').textContent = 'No et puc situar';
-  $('#cam-avis').textContent = e.code === 1 ? 'Has de permetre l’accés a la ubicació al navegador.' : 'Esperant senyal GPS… surt a cel obert.';
+  $('#cam-avis').textContent = e.code === 1 ? AJUDA_PERMIS : 'Esperant senyal GPS… surt a cel obert.';
 }
 
 // La pantalla es manté encesa: amb el mòbil bloquejat el navegador deixa de rebre la posició
