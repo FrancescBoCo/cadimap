@@ -124,3 +124,12 @@
   addEventListener('hashchange', comenca);
   comenca();
 })();
+
+// Botó «i» del peu: obre i tanca el requadre amb les fonts de dades
+(() => {
+  const boto = document.querySelector('#b-fonts'), caixa = document.querySelector('#fonts');
+  const obre = si => { caixa.hidden = !si; boto.setAttribute('aria-expanded', si); };
+  boto.onclick = () => obre(caixa.hidden);
+  document.addEventListener('click', e => { if (!caixa.hidden && e.target !== boto && !caixa.contains(e.target)) obre(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') obre(false); });
+})();

@@ -142,8 +142,10 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 @media (max-width:520px){#portada .cap{padding:20px}#portada .cap h2{font-size:48px}#portada .cap p{font-size:16px}}
 .peu-web{margin-top:20px;padding-top:16px;border-top:1px solid #d7e9da;text-align:center;font-size:14px}
 .peu-web a{color:var(--verd-fosc);font-weight:700}
-.fonts{margin-top:18px;font-size:13px;color:var(--gris)}
-.fonts summary{display:inline-block;cursor:pointer;color:var(--verd-fosc);font-weight:700;text-decoration:underline;min-height:32px}
-.fonts ul{margin:8px 0 0;padding-left:18px;line-height:1.5}
-.fonts li{margin-bottom:6px}
-.fonts a{color:var(--verd-fosc)}
+.peu-web{position:relative}
+#b-fonts{margin-left:8px;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--verd-fosc);background:#fff;color:var(--verd-fosc);font:700 italic 15px Georgia,serif;cursor:pointer;vertical-align:middle;padding:0}
+#b-fonts[aria-expanded=true]{background:var(--verd-fosc);color:#fff}
+#fonts{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(100% - 6px);width:min(440px,100%);max-height:60vh;overflow:auto;box-sizing:border-box;text-align:left;font-size:13px;line-height:1.5;background:#fff;border:1px solid #d7e9da;border-radius:12px;box-shadow:0 8px 30px #0003;padding:12px 16px}
+#fonts ul{margin:8px 0 0;padding-left:18px}
+#fonts li{margin-bottom:6px}
+#fonts a{color:var(--verd-fosc);font-weight:400}
