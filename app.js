@@ -40,6 +40,7 @@ addEventListener('hashchange', () => {
   vesAZona();
 });
 function vesAZona() {
+  map.getSource('contorn')?.setData(contorn(zona()));
   pinta();
   const l = ZONES[zona()]?.limits;
   if (l) map.fitBounds(l, { padding: marge(), pitch: 0, bearing: 0, duration: 0 });
@@ -153,6 +154,16 @@ async function altitud(lon, lat) {
 const raster = capa => ({ type: 'raster', tiles: [`cadi://${capa}/{z}/{x}/{y}`], tileSize: 256, maxzoom: 17,
   attribution: '© <a href="https://www.icgc.cat" target="_blank" rel="noopener">Institut Cartogràfic i Geològic de Catalunya</a> (CC BY 4.0)' });
 const buit = { type: 'FeatureCollection', features: [] };
+// Delimita al mapa la zona triada: contorn i, fora del parc, un vel suau
+function contorn(z) {
+  const l = CONTORNS[z], features = [];
+  if (l) {
+    const anella = [...l, l[0]], mon = [[-10, 30], [15, 30], [15, 55], [-10, 55], [-10, 30]];
+    features.push({ type: 'Feature', properties: { tipus: 'vora', aprox: z === 'costa' }, geometry: { type: 'LineString', coordinates: anella } });
+    if (z !== 'costa') features.push({ type: 'Feature', properties: { tipus: 'vel' }, geometry: { type: 'Polygon', coordinates: [mon, anella] } });
+  }
+  return { type: 'FeatureCollection', features };
+}
 const map = new maplibregl.Map({
   container: 'mapa', center: [1.72, 42.285], zoom: 11.2, minZoom: 8, maxZoom: 19.5, maxPitch: 85,
   maxBounds: [[-0.2, 40.2], [3.8, 43.1]], attributionControl: { compact: true },
@@ -163,11 +174,16 @@ const map = new maplibregl.Map({
       topo: raster('topo'), orto: raster('orto'),
       dem: { type: 'raster-dem', tiles: ['cadi://dem/{z}/{x}/{y}'], tileSize: 512, maxzoom: 13, encoding: 'mapbox',
         attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Relleu exterior: Terrain Tiles</a>' },
-      rutes: { type: 'geojson', data: buit }
+      rutes: { type: 'geojson', data: buit },
+      contorn: { type: 'geojson', data: contorn(zona()) }
     },
     layers: [
       { id: 'topo', type: 'raster', source: 'topo' },
       { id: 'orto', type: 'raster', source: 'orto', layout: { visibility: 'none' } },
+      { id: 'vel', type: 'fill', source: 'contorn', filter: ['==', ['get', 'tipus'], 'vel'], paint: { 'fill-color': '#1f3d2b', 'fill-opacity': .16 } },
+      { id: 'contorn-fons', type: 'line', source: 'contorn', filter: ['==', ['get', 'tipus'], 'vora'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': .85 } },
+      { id: 'contorn', type: 'line', source: 'contorn', filter: ['all', ['==', ['get', 'tipus'], 'vora'], ['!', ['get', 'aprox']]], layout: { 'line-join': 'round' }, paint: { 'line-color': '#1f5c36', 'line-width': 3 } },
+      { id: 'contorn-aprox', type: 'line', source: 'contorn', filter: ['all', ['==', ['get', 'tipus'], 'vora'], ['get', 'aprox']], paint: { 'line-color': '#1f5c36', 'line-width': 3, 'line-dasharray': [2, 2] } },
       { id: 'vora', type: 'line', source: 'rutes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': .8 } },
       { id: 'linia', type: 'line', source: 'rutes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } }
     ]
