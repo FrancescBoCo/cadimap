@@ -156,12 +156,10 @@ const raster = capa => ({ type: 'raster', tiles: [`cadi://${capa}/{z}/{x}/{y}`],
 const buit = { type: 'FeatureCollection', features: [] };
 // Delimita al mapa la zona triada: contorn i, fora del parc, un vel suau
 function contorn(z) {
-  const l = CONTORNS[z], features = [];
-  if (l) {
-    const anella = [...l, l[0]], mon = [[-10, 30], [15, 30], [15, 55], [-10, 55], [-10, 30]];
-    features.push({ type: 'Feature', properties: { tipus: 'vora', aprox: z === 'costa' }, geometry: { type: 'LineString', coordinates: anella } });
-    if (z !== 'costa') features.push({ type: 'Feature', properties: { tipus: 'vel' }, geometry: { type: 'Polygon', coordinates: [mon, anella] } });
-  }
+  const features = [], mon = [[-10, 30], [15, 30], [15, 55], [-10, 55], [-10, 30]];
+  const anelles = (CONTORNS[z] || []).map(l => [...l, l[0]]);
+  for (const anella of anelles) features.push({ type: 'Feature', properties: { tipus: 'vora', aprox: z === 'costa' }, geometry: { type: 'LineString', coordinates: anella } });
+  if (anelles.length && z !== 'costa') features.push({ type: 'Feature', properties: { tipus: 'vel' }, geometry: { type: 'Polygon', coordinates: [mon, ...anelles] } });
   return { type: 'FeatureCollection', features };
 }
 const map = new maplibregl.Map({

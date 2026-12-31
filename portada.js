@@ -3,11 +3,11 @@
 (() => {
   const punts = t => t.split(' ').map(p => p.split(',').map(n => n / 1000));
   const ZONES = {
-    cadi: CONTORNS.cadi,
-    aigues: CONTORNS.aigues,
-    costa: CONTORNS.costa,
-    garrotxa: CONTORNS.garrotxa,
-    montserrat: CONTORNS.montserrat
+    cadi: CONTORNS.cadi[0],
+    aigues: CONTORNS.aigues[0],
+    costa: CONTORNS.costa[0],
+    garrotxa: CONTORNS.garrotxa[0],
+    montserrat: CONTORNS.montserrat[0]
   };
   // El Delta: termes municipals d'OpenStreetMap (segueixen la costa), retallats per la banda de terra endins
   const DELTA = ['600,40713 600,40707 617,40706 674,40721 687,40713 754,40710 778,40696 793,40694 817,40706 864,40721 846,40728 850,40728 851,40731 860,40733 867,40728 862,40736 858,40737 856,40737 852,40736 859,40737 847,40731 840,40731 828,40734 772,40789 747,40794 733,40793 727,40790 725,40787 733,40790 783,40773 785,40769 762,40762 737,40767 722,40778 717,40778 708,40766 701,40770 632,40731 613,40719 612,40712 600,40713',
