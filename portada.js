@@ -8,10 +8,12 @@
     aigues: punts('1051,42530 1023,42526 1012,42541 999,42538 990,42553 979,42555 954,42539 958,42530 944,42524 945,42518 926,42511 915,42518 903,42514 880,42533 836,42534 844,42545 870,42544 881,42549 866,42558 874,42565 880,42585 863,42582 858,42585 860,42603 846,42581 825,42576 813,42584 808,42580 812,42575 797,42575 807,42563 798,42565 797,42570 793,42577 802,42591 826,42594 826,42605 875,42626 879,42632 895,42626 897,42618 891,42612 912,42607 921,42592 943,42589 953,42594 953,42601 984,42610 997,42606 999,42610 1009,42603 1006,42596 1014,42593 1040,42599 1047,42581 1045,42566 1067,42563 1070,42554 1052,42539 1051,42530'),
     // Franja de costa de Blanes a Portbou (el mar el treu el mateix relleu)
     costa: punts('2750,41670 2850,41745 2975,41820 3000,41950 3015,42100 3030,42220 3025,42340 3070,42440 3230,42450 3380,42330 3250,42150 3300,41930 3150,41790 2900,41630'),
-    delta: punts('689,40777 708,40767 718,40778 727,40769 747,40762 790,40768 797,40762 792,40756 799,40760 821,40739 829,40733 835,40730 849,40725 856,40720 825,40709 827,40700 852,40686 822,40679 826,40673 793,40661 793,40675 786,40669 792,40660 756,40643 761,40650 717,40652 740,40646 736,40638 751,40635 843,40678 863,40690 875,40711 873,40730 858,40737 856,40737 852,40736 852,40736 852,40735 859,40737 859,40734 847,40731 858,40735 840,40731 828,40734 766,40793 733,40793 725,40788 750,40785 750,40764 729,40770 701,40798 689,40777'),
+    delta: punts('580,40712 630,40745 710,40812 735,40790 728,40772 765,40778 815,40752 860,40728 895,40708 865,40690 820,40672 760,40655 722,40648 728,40625 748,40595 740,40568 705,40562 688,40578 718,40585 714,40625 690,40640 650,40632 598,40622 585,40660'),
     garrotxa: punts('2447,42198 2452,42168 2472,42152 2462,42146 2466,42137 2454,42135 2469,42129 2483,42137 2493,42122 2474,42107 2481,42086 2467,42074 2473,42064 2490,42068 2520,42057 2531,42074 2507,42072 2493,42079 2497,42085 2507,42079 2513,42091 2518,42076 2529,42080 2534,42095 2550,42096 2572,42077 2585,42092 2575,42097 2581,42101 2600,42089 2614,42098 2604,42120 2620,42149 2616,42158 2566,42182 2571,42198 2551,42227 2515,42223 2497,42232 2482,42218 2485,42202 2447,42198'),
     montserrat: punts('1763,41612 1774,41590 1799,41587 1828,41571 1859,41574 1851,41604 1833,41609 1842,41622 1837,41625 1809,41630 1801,41613 1804,41630 1799,41632 1773,41626 1763,41612')
   };
+  // El Delta és pla i a nivell del mar: se'n pinta la silueta sencera i el riu
+  const RIU = punts('575,40712 610,40722 650,40715 690,40708 720,40718 760,40722 800,40708 840,40720 900,40722');
   const W = 800, H = 480, ALT = 9;
   const VERD = [[0, 47, 125, 79], [.3, 95, 174, 118], [.62, 191, 227, 198], [.85, 236, 247, 238], [1, 255, 255, 255]];
   const mx = lon => (lon + 180) / 360;
@@ -45,7 +47,8 @@
     const retall = llenc(W, H), gr = retall.getContext('2d', { willReadFrequently: true });
     gr.beginPath(); P.forEach(([x, y]) => gr.lineTo((x - x0) / w * W, (y - y0) / h * H)); gr.fill();
     const M = gr.getImageData(0, 0, W, H).data;
-    const dins = i => M[i * 4 + 3] > 127 && E[i] > .5;
+    const pla = id === 'delta';
+    const dins = i => M[i * 4 + 3] > 127 && (pla || E[i] > .5);
     const cotes = []; for (let i = 0; i < W * H; i += 7) if (dins(i)) cotes.push(E[i]);
     cotes.sort((a, b) => a - b);
     const lo = cotes[Math.floor(cotes.length * .02)] ?? 0, hi = cotes[Math.floor(cotes.length * .99)] ?? 1;
@@ -59,13 +62,13 @@
       const dy = (E[Math.min(H - 1, y + 1) * W + x] - E[Math.max(0, y - 1) * W + x]) / (2 * mpp) * 3;
       // Llum des del nord-oest, a 45°
       const llum = Math.max(0, (dx * .5 + dy * .5 + .707) / Math.sqrt(dx * dx + dy * dy + 1));
-      const mar = E[i] <= .5;
+      const mar = E[i] <= .5 && !(pla && dins(i));
       const o = mar ? 1 : .8 + .27 * llum;
       F.data.set(mar ? [205, 233, 211, 255] : [240 * o, 247 * o, 241 * o, 255], k);
       if (!dins(i)) continue;
-      const t = Math.max(0, Math.min(1, (E[i] - lo) / (hi - lo || 1)));
+      const t = pla ? .34 : Math.max(0, Math.min(1, (E[i] - lo) / (hi - lo || 1)));
       const s = VERD.findIndex(c => c[0] >= t), b = VERD[Math.max(1, s)], a = VERD[Math.max(1, s) - 1];
-      const f = (t - a[0]) / (b[0] - a[0]), m = .58 + .62 * llum;
+      const f = (t - a[0]) / (b[0] - a[0]), m = pla ? 1 : .58 + .62 * llum;
       R.data.set([1, 2, 3].map(c => Math.min(255, (a[c] + (b[c] - a[c]) * f) * m)).concat(255), k);
       S.data.set([38, 100, 63, 255], k);
     }
@@ -78,11 +81,16 @@
     g.drawImage(silueta, 0, 0); g.restore();
     for (let d = 1; d < ALT; d++) g.drawImage(silueta, 0, -d);
     g.drawImage(relleu, 0, -ALT);
+    if (pla) {
+      g.beginPath();
+      RIU.forEach(([lon, lat]) => g.lineTo((mx(lon) - x0) / w * W, (my(lat) - y0) / h * H - ALT));
+      g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#eef8f0'; g.lineWidth = 9; g.lineJoin = g.lineCap = 'round'; g.stroke();
+    }
     return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
   }
 
   async function mostra(li) {
-    const id = li.dataset.zona, clau = new URL(`relleu-${id}-2.jpg`, location.href).href;
+    const id = li.dataset.zona, clau = new URL(`relleu-${id}-${id === 'delta' ? 3 : 2}.jpg`, location.href).href;
     const cau = await caches.open('cadi-mapes-v1').catch(() => null);
     let desat = await cau?.match(clau), blob = desat && await desat.blob();
     if (!blob) {
