@@ -70,7 +70,10 @@ header .marca span{font-size:inherit;font-weight:300;opacity:1}
 #vola svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #portada{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--fons);padding:calc(32px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
 #portada .centre{max-width:860px;margin:0 auto}
-#portada h2{margin:0;font-size:46px;font-weight:800;color:var(--verd-fosc);line-height:1.1}
+@font-face{font-family:'Fraunces';font-weight:900;font-display:swap;src:url(vendor/fraunces.woff2) format('woff2')}
+#portada h2{margin:0;color:var(--verd-fosc);line-height:1.1}
+#portada .titol{display:inline-block;font-family:'Fraunces',Georgia,serif;font-size:clamp(60px,18vw,96px);font-weight:900;letter-spacing:-.02em}
+.titol svg{display:block;width:100%;margin-top:-2px}
 .intro{font-size:18px;max-width:520px;margin:10px 0 26px}
 .zones{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .zones li{display:flex}
