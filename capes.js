@@ -237,7 +237,7 @@ function aplicaCapes() {
   mostra('pois-serveis', actives.pois); mostra('pois-refugis', actives.pois);
   $('#sol-caixa').hidden = !actives.sol;
   $('#llegenda-pendent').hidden = !actives.pendent;
-  $('#bcapes').setAttribute('aria-pressed', Object.values(actives).some(Boolean) || !$('#menu-capes').hidden);
+  $('#bcapes').setAttribute('aria-pressed', $('#bsend').checked || Object.values(actives).some(Boolean) || !$('#menu-capes').hidden);
   carregaPois(); etiquetaRefugis(); mostraPunts(); avisCapes();
 }
 function avisCapes() {
@@ -247,6 +247,7 @@ function avisCapes() {
     : (actives.pois && z < 10) || (terreny && z < 9) ? 'Apropa’t per veure les capes'
     : actives.pois && z < 12.5 ? 'Apropa’t per veure fonts i aparcaments' : '';
 }
+$('#bsend').addEventListener('change', aplicaCapes);
 $('#bcapes').onclick = () => { $('#menu-capes').hidden = !$('#menu-capes').hidden; aplicaCapes(); };
 for (const [id, nom] of [['#c-pois', 'pois'], ['#c-pendent', 'pendent'], ['#c-sol', 'sol']])
   $(id).onchange = e => {

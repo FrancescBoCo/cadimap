@@ -137,10 +137,9 @@ function avisSenders() {
     : fallades.size && [...fallades.values()].some(t => Date.now() - t < 30000) ? 'No s’han pogut carregar els GR i PR. Torna-ho a provar.'
     : z < ZOOM_CAMINS ? 'Apropa’t per veure tots els camins' : '';
 }
-$('#bsend').onclick = () => {
-  if (!map.getLayer('vora')) return;
-  senders = !senders;
-  $('#bsend').setAttribute('aria-pressed', senders);
+$('#bsend').onchange = e => {
+  if (!map.getLayer('vora')) return void (e.target.checked = senders);
+  senders = e.target.checked;
   if (senders) { fallades.clear(); capesSenders(); }
   for (const id of CAPES_SENDERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', senders ? 'visible' : 'none');
   carregaMarcats(); etiquetaMarcats(); avisSenders();
