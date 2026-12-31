@@ -726,8 +726,7 @@ $('#baixa').onclick = async () => {
   let senseMarques = false;
   if ($('#amb-camins').checked && !ab.signal.aborted) {
     $('#off-info').textContent = 'Desant els senders GR i PR…';
-    const z = zona(), limits = ZONES[z]?.limits?.flat() || PARC;
-    try { await baixaMarcats(z, limits, ab.signal); carregaMarcats(); }
+    try { await baixaMarcats(ZONES[zona()]?.limits?.flat() || PARC, ab.signal); }
     catch (e) { senseMarques = !ab.signal.aborted; console.warn('Senders no descarregats', e); }
   }
   cancela = null; $('#baixa').textContent = 'Descarrega';
