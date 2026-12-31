@@ -62,7 +62,7 @@
       if (!dins(i)) continue;
       const t = Math.max(0, Math.min(1, (E[i] - lo) / (hi - lo || 1)));
       const s = VERD.findIndex(c => c[0] >= t), b = VERD[Math.max(1, s)], a = VERD[Math.max(1, s) - 1];
-      const f = (t - a[0]) / (b[0] - a[0]), m = .38 + .82 * llum;
+      const f = (t - a[0]) / (b[0] - a[0]), m = .58 + .62 * llum;
       R.data.set([1, 2, 3].map(c => Math.min(255, (a[c] + (b[c] - a[c]) * f) * m)).concat(255), k);
       S.data.set([38, 100, 63, 255], k);
     }
@@ -79,7 +79,7 @@
   }
 
   async function mostra(li) {
-    const id = li.dataset.zona, clau = new URL(`relleu-${id}-1.jpg`, location.href).href;
+    const id = li.dataset.zona, clau = new URL(`relleu-${id}-2.jpg`, location.href).href;
     const cau = await caches.open('cadi-mapes-v1').catch(() => null);
     let desat = await cau?.match(clau), blob = desat && await desat.blob();
     if (!blob) {
