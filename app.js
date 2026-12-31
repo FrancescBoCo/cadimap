@@ -350,8 +350,8 @@ async function temps(r) {
   if (actual !== r) return;
   const lluny = m => Dades.metres(r.perfil[0].p, [m[1], m[2]]);
   const [codi, , , nom] = municipis.reduce((a, b) => lluny(b) < lluny(a) ? b : a);
-  caixa.replaceChildren(el('iframe', { title: `Previsió del temps a ${nom}`,
-    src: `https://static-m.meteo.cat/ginys/municipal8d?location=${codi}&language=ca&color=2c3e50&tempFormat=%C2%BAC&target=_blank` }));
+  caixa.replaceChildren(el('div', { className: 'giny' }, el('iframe', { title: `Previsió del temps a ${nom}`,
+    src: `https://static-m.meteo.cat/ginys/municipal8d?location=${codi}&language=ca&color=2c3e50&tempFormat=%C2%BAC&target=_blank` })));
 }
 function tria(r) {
   atura(); actual = r;
