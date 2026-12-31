@@ -1,6 +1,6 @@
 // Desa la web al dispositiu perquè s'obri sense cobertura. Puja la versió quan canviïs fitxers.
-const VERSIO = 'cadi-web-v42';
-const FITXERS = ['./', 'index.html', 'estil.css', 'dades.js', 'contorns.js', 'app.js', 'manifest.webmanifest',
+const VERSIO = 'cadi-web-v43';
+const FITXERS = ['./', 'index.html', 'estil.css', 'dades.js', 'contorns.js', 'app.js', 'camina.js', 'manifest.webmanifest',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/fflate.js', 'vendor/shp.min.js',
   'icones/icona-192.png', 'icones/icona-512.png', 'rutes/rutes.json', 'punts.json', 'pobles.json', 'municipis.json', 'portada.js'];
 self.addEventListener('install', e => e.waitUntil(

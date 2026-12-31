@@ -247,11 +247,20 @@ function buscaPoble(q) {
   return new Set(comencen.map(p => p.nom)).size === 1 ? comencen : [];
 }
 const distanciaA = (r, llocs) => Math.min(...llocs.map(l => r.perfil.reduce((m, q) => Math.min(m, Dades.metres(l.p, q.p)), Infinity)));
+// Rutes favorites, desades en aquest dispositiu
+const CLAU_FAV = 'camins-favorits';
+let favorits = new Set(), nomesFav = false;
+try { favorits = new Set(JSON.parse(localStorage.getItem(CLAU_FAV)) || []); } catch { /* sense emmagatzematge */ }
+function botoFav() {
+  const si = !!actual && favorits.has(actual.id);
+  $('#fav').setAttribute('aria-pressed', si);
+  $('#fav').textContent = si ? '★ A favorites' : '☆ Desa a favorites';
+}
 function filtrades() {
   const q = senseAccents($('#cerca').value), f = $('#filtre').value, o = $('#ordre').value;
-  const clau = [q, f, o, pobles.length, ...rutes.map(r => r.id)].join();
+  const clau = [q, f, o, pobles.length, nomesFav, ...favorits, ...rutes.map(r => r.id)].join();
   if (clau === memo.clau) return memo.l.slice();
-  let l = rutes.filter(r => !f || r.dificultat === f);
+  let l = rutes.filter(r => (!f || r.dificultat === f) && (!nomesFav || favorits.has(r.id)));
   trobat = null;
   l.forEach(r => r.aProp = null);
   if (/^\d+$/.test(q)) l = l.filter(r => +r.etiqueta === +q);
@@ -332,11 +341,11 @@ function pinta() {
   mostraPunts();
   const l = actual ? [actual] : filtrades();
   $('#llista').replaceChildren(...filtrades().map(r => el('li', {}, el('button', { onclick: () => tria(r) }, badge(r),
-    el('span', {}, el('b', { textContent: r.nom }),
+    el('span', {}, el('b', { textContent: (favorits.has(r.id) ? '★ ' : '') + r.nom }),
       el('small', { textContent: `${r.aProp == null ? '' : r.aProp < 100 ? 'passa pel poble · ' : (r.aProp < 1000 ? Math.round(r.aProp / 50) * 50 + ' m' : (r.aProp / 1000).toFixed(1).replace('.', ',') + ' km') + ' del poble · '}${km(r.dist)} · ${r.puja == null ? '' : '+' + Math.round(r.puja) + ' m · '}${r.dificultat}` }))))));
   $('#buit').hidden = rutes.length > 0;
   const n = filtrades().length;
-  $('#recompte').textContent = !rutes.length ? '' : trobat ? `${n} rutes per «${trobat.nom}» (a menys de ${trobat.radi / 1000} km)` : `${n} de ${rutes.length} rutes`;
+  $('#recompte').textContent = !rutes.length ? '' : nomesFav && !favorits.size ? 'Encara no tens cap favorita: obre una ruta i toca «Desa a favorites».' : trobat ? `${n} rutes per «${trobat.nom}» (a menys de ${trobat.radi / 1000} km)` : `${n} de ${rutes.length} rutes`;
   map.setPaintProperty('linia', 'line-width', actual ? 5 : 3.5);
   map.setPaintProperty('vora', 'line-width', actual ? 8 : 6);
   pintaMapa();
@@ -423,12 +432,22 @@ function tria(r) {
     ['Desnivell +', r.puja == null ? '—' : Math.round(r.puja) + ' m'], ['Desnivell −', r.baixa == null ? '—' : Math.round(r.baixa) + ' m'],
     ['Altitud mín. i màx.', r.min == null ? '—' : `${Math.round(r.min)} – ${Math.round(r.max)} m`], [r.oficial ? 'Dificultat' : 'Dificultat orientativa', r.dificultat]];
   $('#r-dades').replaceChildren(...d.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }))));
-  pinta(); perfil(); relleu(true); temps(r);
+  pinta(); perfil(); relleu(true); temps(r); botoFav();
   // Sense connexió es manté el mapa topogràfic: la foto pot no estar descarregada
   if (navigator.onLine) foto(true);
   // Vista general de tota la ruta; la visualització només comença amb el botó
   enquadra([r], { duration: 1800 });
 }
+$('#fav').onclick = () => {
+  favorits.has(actual.id) ? favorits.delete(actual.id) : favorits.add(actual.id);
+  try { localStorage.setItem(CLAU_FAV, JSON.stringify([...favorits])); } catch { /* només fins que es tanqui */ }
+  botoFav(); pinta();
+};
+$('#nomes-fav').onclick = () => {
+  nomesFav = !nomesFav;
+  $('#nomes-fav').setAttribute('aria-pressed', nomesFav);
+  pinta(); enquadra(filtrades());
+};
 $('#enrere').onclick = () => {
   atura(); actual = null; punt.remove(); foto(false); if (map.getTerrain()) relleu(true);
   $('#vista-llista').hidden = false; $('#vista-ruta').hidden = true;

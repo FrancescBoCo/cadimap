@@ -60,6 +60,7 @@
           <option value="num">Número</option><option value="dist">Distància</option><option value="desn">Desnivell</option>
         </select>
       </div>
+      <button id="nomes-fav" class="boto favorites" aria-pressed="false">★ Les meves favorites</button>
       <button id="obre-offline" class="boto principal descarrega">⤓ Descarrega per usar sense connexió
       </button>
       <p id="recompte"></p>
@@ -83,12 +84,23 @@
         <span style="--c:#1a9641">0–4 %</span><span style="--c:#f2c500">4–9 %</span><span style="--c:#f57c00">9–15 %</span><span style="--c:#d7191c">+15 %</span></p>
       <dl id="r-dades"></dl>
       <div class="eines">
+        <button id="comenca" class="boto comenca">▶ Comença la ruta</button>
         <button id="vola" class="boto principal">Visualitza la ruta</button>
+        <button id="fav" class="boto" aria-pressed="false">☆ Desa a favorites</button>
       </div>
       <div id="temps"></div>
     </section>
   </div>
 </aside>
+
+<div id="caminant" hidden>
+  <p id="cam-dades" role="status"></p>
+  <p id="cam-avis"></p>
+  <div class="eines">
+    <button id="cam-centra" class="boto principal">Centra'm</button>
+    <button id="cam-atura" class="boto">Acaba</button>
+  </div>
+</div>
 
 <nav id="capes">
   <button id="b3d" aria-pressed="false">3D</button>
@@ -116,5 +128,6 @@
 <script src="contorns.js"></script>
 <script src="portada.js" defer></script>
 <script src="app.js"></script>
+<script src="camina.js"></script>
 </body>
 </html>
