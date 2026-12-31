@@ -133,10 +133,12 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 .fitxa{font:14px/1.5 system-ui,sans-serif}
 .fitxa .aigua{color:#1a73e8;font-weight:600}
 @media (max-width:700px), (pointer:coarse) and (orientation:portrait){#menu-capes{left:10px;right:auto;top:calc(58px + env(safe-area-inset-top));max-height:42vh}}
-/* Capçalera de la portada: relleu en franges al voltant d'un cim */
-#portada .cap{position:relative;align-items:flex-start;color:var(--text);overflow:hidden;min-height:196px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:24px 26px;margin-bottom:20px;background:#fbfdfb;border:1px solid #d7e9da;border-radius:16px}
+/* Capçalera de la portada: el títol i el text van damunt del relleu, sense requadre */
+#portada{overflow-x:hidden}
+#portada .cap{position:relative;padding:34px 0 38px}
 #portada .cap h2,#portada .cap p{position:relative;z-index:1}
-#portada .cap h2{font-size:54px;letter-spacing:-1.5px;color:#1f4a2e}
-#portada .cap p{max-width:56%;margin-bottom:0}
-.relleu-cap{position:absolute;top:0;right:0;height:100%;width:auto;overflow:visible}
-@media (max-width:520px){#portada .cap{padding:20px}#portada .cap h2{font-size:44px}#portada .cap p{max-width:58%;font-size:14px}.relleu-cap{height:auto;width:62%;top:50%;transform:translateY(-50%)}}
+#portada .cap h2{font-size:64px;letter-spacing:-2px;color:#1f4a2e}
+#portada .cap p{margin:12px 0 0;line-height:1.5;color:var(--text)}
+.relleu-cap{position:absolute;left:-20px;top:-32px;width:600px;max-width:calc(100% + 40px);height:auto;overflow:visible;pointer-events:none}
+#portada .zones{position:relative;z-index:1}
+@media (max-width:520px){#portada .cap{padding:28px 0 34px}#portada .cap h2{font-size:52px}#portada .cap p{font-size:16px}}
