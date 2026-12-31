@@ -8,6 +8,10 @@ const CAPES = {
 };
 const MEMORIA = 'cadi-mapes-v1';
 const PARC = [1.40, 42.17, 2.04, 42.40];
+// Portada: sense zona a l'adreça es trien les zones; amb #cadi s'entra al mapa
+const portada = () => { document.getElementById('portada').hidden = location.hash === '#cadi'; };
+portada();
+addEventListener('hashchange', () => { portada(); if (location.hash !== '#cadi') atura(); });
 // Color de cada ruta segons la dificultat
 const COLORS = { 'Molt fàcil': '#1a9641', 'Fàcil': '#1a9641', 'Moderada': '#f2c500', 'Exigent': '#f57c00', 'Molt exigent': '#d7191c' };
 

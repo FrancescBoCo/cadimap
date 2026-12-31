@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe3c6">
-<title>Camins Cadí Moixeró</title>
+<title>Camins · Rutes de muntanya a Catalunya</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icona-192.png">
 <link rel="apple-touch-icon" href="icones/icona-192.png">
@@ -12,12 +12,27 @@
 <link rel="stylesheet" href="estil.css">
 </head>
 <body>
+<div id="portada">
+  <div class="centre">
+    <h2>Camins</h2>
+    <p class="intro">Una selecció de rutes de muntanya per diferents zones de Catalunya. Tria on vols caminar.</p>
+    <ul class="zones">
+      <li><a class="zona" href="#cadi"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="fons" d="M0 70 L26 30 40 42 66 12 84 34 96 24 120 70Z"/><path class="cami" d="M14 68C40 60 30 52 52 46S50 34 62 26"/></svg>
+        <b>Cadí Moixeró</b><span>78 rutes · Entra-hi →</span></a></li>
+      <li><div class="zona aviat"><svg viewBox="0 0 120 70" aria-hidden="true"><circle class="sol" cx="88" cy="20" r="10"/><path class="fons" d="M0 70V30L22 40 34 34 50 70Z"/><path class="onada" d="M46 52q9-7 18 0t18 0t18 0t18 0M40 64q9-7 18 0t18 0t18 0t18 0"/></svg>
+        <b>Costa Brava</b><span>Aviat</span></div></li>
+      <li><div class="zona aviat"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="fons" d="M0 70 L20 36 34 46 52 8 64 28 76 10 98 40 120 70Z"/><path class="cami" d="M14 68C40 60 30 52 52 46S50 34 62 26"/></svg>
+        <b>Aigüestortes i Estany de Sant Maurici</b><span>Aviat · <a href="https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/" target="_blank" rel="noopener">Web del parc</a></span></div></li>
+    </ul>
+  </div>
+</div>
+
 <div id="mapa"></div>
 
 <aside id="panell">
   <header>
     <button id="plega" aria-label="Mostra o amaga la llista">☰</button>
-    <div><strong class="marca">Camins <span>Cadí Moixeró</span></strong></div>
+    <div><a href="#" class="inici" title="Totes les zones"><strong class="marca">Camins <span>Cadí Moixeró</span></strong></a></div>
     <span id="estat" role="status"></span>
   </header>
 
