@@ -44,11 +44,22 @@ dialog h2{margin-top:0}
 dialog label{display:block;margin:10px 0}
 progress{width:100%;accent-color:#5fae76}
 body.arrossega::after{content:"Deixa anar les rutes aquí";position:fixed;inset:12px;z-index:20;display:grid;place-items:center;border:3px dashed #5fae76;border-radius:16px;background:#fffc;font-size:22px;font-weight:700;pointer-events:none}
-@media(max-width:700px){
+@media (max-width:700px), (pointer:coarse) and (orientation:portrait){
  #panell{top:auto;left:0;right:0;bottom:0;width:auto;height:52%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  #panell.plegat{height:auto;bottom:0}
  #capes{right:auto;left:10px;top:calc(10px + env(safe-area-inset-top))}
  input[type=search],select{font-size:16px}
+}
+
+/* Mòbil apaisat: columna estreta i compacta, per deixar lloc al mapa */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #panell{top:0;left:0;bottom:0;width:min(310px,42vw);border-radius:0 14px 14px 0;padding-left:env(safe-area-inset-left)}
+ #panell.plegat{bottom:auto;border-radius:0 0 14px 0}
+ header{padding:6px 8px;gap:6px}
+ header .marca{font-size:15px}
+ #cos{padding:8px}
+ input[type=search],select{font-size:16px}
+ #caminant{left:auto;margin:0;width:300px}
 }
 
 .ref{background:#ffffffee;color:#22201f;font:600 12px system-ui,sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px #0005;margin-top:-7px}

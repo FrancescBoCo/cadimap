@@ -199,7 +199,7 @@ const map = new maplibregl.Map({
 map.on('load', () => amagaContornAprop());
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
-if (!matchMedia('(max-width:700px)').matches) map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+if (!matchMedia('(max-width:700px), (pointer:coarse)').matches) map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
 
 let preparat = new Promise(ok => map.once('style.load', ok));
 let rutes = [], actual = null, marcadors = [];
@@ -220,9 +220,11 @@ function foto(si) {
 }
 $('#borto').onclick = () => foto($('#borto').getAttribute('aria-pressed') !== 'true');
 
-const marge = () => matchMedia('(max-width:700px)').matches
+// El mateix criteri que a estil.css: un mòbil en vertical porta el panell a baix, encara que demani la web d'escriptori
+const esMobil = () => matchMedia('(max-width:700px), (pointer:coarse) and (orientation:portrait)').matches;
+const marge = () => esMobil()
   ? { top: 70, left: 30, right: 50, bottom: $('#panell').offsetHeight + 20 }
-  : { top: 70, left: 390, right: 70, bottom: 50 };
+  : { top: 60, left: $('#panell').offsetWidth + 40, right: 70, bottom: 40 };
 
 /* ---------- Llista i fitxa ---------- */
 const km = m => (m / 1000).toFixed(1).replace('.', ',') + ' km';
@@ -356,7 +358,7 @@ const ZOOM_DETALL = 11.5;
 function aLaVista(r) {
   r.mostra ||= Array.from({ length: 40 }, (_, i) => aDistancia(r, r.dist * (i + .5) / 40).p);
   const { clientWidth: w, clientHeight: h } = map.getContainer(), m = marge();
-  const x0 = w > 700 ? m.left - 20 : 0, y1 = w > 700 ? h : h - m.bottom + 20;
+  const x0 = esMobil() ? 0 : m.left - 20, y1 = esMobil() ? h - m.bottom + 20 : h;
   const limits = map.getBounds();
   return r.mostra.filter(p => {
     if (!limits.contains(p)) return false;
@@ -736,7 +738,7 @@ function collocaPunts() {
   const c = map.getCenter().toArray(), baix = map.getPitch() > 70, rumb = map.getBearing();
   // En vol baix només es mira cap endavant: es descarta el que queda darrere de la càmera
   const r = rumb * Math.PI / 180, ull = [c[0] - Math.sin(r) * 400 / (111320 * Math.cos(c[1] * Math.PI / 180)), c[1] - Math.cos(r) * 400 / 110540];
-  const caixes = [], max = w <= 700 ? 8 : 16;
+  const caixes = [], max = esMobil() ? 8 : 16;
   const candidats = !si ? [] : punts.map(q => ({ q, d: Dades.metres(c, q.p) }))
     .filter(({ q, d }) => d < (baix ? 14000 : 40000) && (!baix || Math.abs(((rumbCap(ull, q.p) - rumb + 540) % 360) - 180) < 50))
     .sort((x, y) => (x.q.ordre * 2500 + x.d) - (y.q.ordre * 2500 + y.d));
@@ -746,7 +748,7 @@ function collocaPunts() {
     const xy = map.project(q.p), ample = q.marcador.getElement().textContent.length * 3.6 + 16;
     const caixa = [xy.x - ample, xy.y - 30, xy.x + ample, xy.y + 2];
     // Fora de la pantalla, sota el panell o trepitjant una altra etiqueta
-    if (caixa[0] < (w > 700 ? m.left - 10 : 0) || caixa[2] > w || caixa[1] < 0 || caixa[3] > (w > 700 ? h : h - m.bottom + 20)) continue;
+    if (caixa[0] < (esMobil() ? 0 : m.left - 10) || caixa[2] > w || caixa[1] < 0 || caixa[3] > (esMobil() ? h - m.bottom + 20 : h)) continue;
     // Tampoc sota els botons de dalt a la dreta
     if (caixa[2] > w - 240 && caixa[1] < 62) continue;
     if (caixes.some(o => caixa[0] < o[2] && caixa[2] > o[0] && caixa[1] < o[3] && caixa[3] > o[1])) continue;
