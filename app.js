@@ -723,10 +723,18 @@ $('#baixa').onclick = async () => {
     }
   };
   await Promise.all(Array.from({ length: 4 }, treballador));
+  let senseMarques = false;
+  if ($('#amb-camins').checked && !ab.signal.aborted) {
+    $('#off-info').textContent = 'Desant els senders GR i PR…';
+    const z = zona(), limits = ZONES[z]?.limits?.flat() || PARC;
+    try { await baixaMarcats(z, limits, ab.signal); carregaMarcats(); }
+    catch (e) { senseMarques = !ab.signal.aborted; console.warn('Senders no descarregats', e); }
+  }
   cancela = null; $('#baixa').textContent = 'Descarrega';
   $('#off-info').textContent = ple ? 'No queda espai al dispositiu. Prova el nivell Normal sense foto aèria.'
     : ab.signal.aborted ? 'Descàrrega cancel·lada.'
     : fallats ? `Han fallat ${fallats} fragments. Torna a prémer «Descarrega» per completar-los.`
+    : senseMarques ? 'El mapa s’ha desat, però els GR i PR no. Torna a prémer «Descarrega» d’aquí a una estona.'
     : 'Fet. Comprova-ho ara: activa el mode avió i torna a obrir la web.';
 };
 
