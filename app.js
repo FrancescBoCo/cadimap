@@ -12,7 +12,10 @@ const PARC = [1.40, 42.17, 2.04, 42.40];
 const ZONES = {
   cadi: { nom: 'Cadí Moixeró' },
   costa: { nom: 'Costa Brava', limits: [[2.75, 41.65], [3.35, 42.45]] },
-  aigues: { nom: 'Aigüestortes', limits: [[.76, 42.49], [1.1, 42.65]], web: 'https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/' }
+  aigues: { nom: 'Aigüestortes', limits: [[.76, 42.49], [1.1, 42.65]], web: 'https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/' },
+  delta: { nom: 'Delta de l’Ebre', limits: [[.58, 40.54], [.89, 40.81]] },
+  garrotxa: { nom: 'La Garrotxa', limits: [[2.44, 42.05], [2.63, 42.24]] },
+  montserrat: { nom: 'Montserrat', limits: [[1.75, 41.56], [1.87, 41.64]] }
 };
 const zona = () => Object.hasOwn(ZONES, location.hash.slice(1)) ? location.hash.slice(1) : null;
 // Zones que encara no tenen rutes
@@ -152,7 +155,7 @@ const raster = capa => ({ type: 'raster', tiles: [`cadi://${capa}/{z}/{x}/{y}`],
 const buit = { type: 'FeatureCollection', features: [] };
 const map = new maplibregl.Map({
   container: 'mapa', center: [1.72, 42.285], zoom: 11.2, minZoom: 8, maxZoom: 19.5, maxPitch: 85,
-  maxBounds: [[0.2, 41.3], [3.8, 43.1]], attributionControl: { compact: true },
+  maxBounds: [[-0.2, 40.2], [3.8, 43.1]], attributionControl: { compact: true },
   style: {
     version: 8,
     sky: { 'sky-color': '#8fc0ea', 'horizon-color': '#e8f1f8', 'fog-color': '#dfe8ee', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 },
