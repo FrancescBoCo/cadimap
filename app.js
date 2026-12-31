@@ -368,7 +368,7 @@ function tria(r) {
   const p = r.perfil[0].p, q = aDistancia(r, Math.min(r.dist, 450)).p;
   map.flyTo({ center: p, zoom: 14.3, pitch: 64, bearing: rumbCap(p, q), padding: marge(), duration: 2500 });
   vol = { espera: setTimeout(() => { vol = null; vola(); }, 2600) };
-  $('#vola').textContent = '❚❚ Atura';
+  botoVol(true);
 }
 $('#enrere').onclick = () => {
   atura(); actual = null; punt.remove(); foto(false); if (map.getTerrain()) relleu(true);
@@ -437,10 +437,17 @@ $('#perfil').addEventListener('pointerdown', alPerfil);
 addEventListener('resize', () => perfil());
 
 /* ---------- Vol 3D ---------- */
+// Icones del botó: un camí entre dos punts, o les barres de pausa
+const ICONA = {
+  ruta: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/><circle cx="18" cy="5" r="2.5"/></svg>',
+  pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>'
+};
+const botoVol = volant => { $('#vola').innerHTML = volant ? ICONA.pausa + 'Atura' : ICONA.ruta + 'Visualitza la ruta'; };
+botoVol(false);
 let vol = null;
 function atura() {
   if (vol) { cancelAnimationFrame(vol.id); clearTimeout(vol.espera); map.stop(); map.setCenterClampedToGround(true); }
-  vol = null; $('#vola').textContent = '▶ Vol 3D';
+  vol = null; botoVol(false);
   map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 }
 const rumbCap = (a, b) => Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
@@ -491,7 +498,7 @@ function vola() {
   // Primer baixa fins al punt de sortida i després avança
   map.easeTo({ ...camera(r, 0).cam, duration: 2000 });
   vol = { espera: setTimeout(() => { abans = performance.now(); vol.id = requestAnimationFrame(pas); }, 2100) };
-  $('#vola').textContent = '❚❚ Atura';
+  botoVol(true);
 }
 ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvas().addEventListener(ev, () => vol && atura(), { passive: true }));
 
