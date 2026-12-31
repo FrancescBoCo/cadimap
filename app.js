@@ -390,10 +390,10 @@ function marcadorGrup(g) {
   b.onclick = e => { e.stopPropagation(); map.easeTo({ center: centre, zoom: Math.min(14, Math.max(ZOOM_DETALL + .1, map.getZoom() + 1.5)), padding: marge(), duration: 900 }); };
   return new maplibregl.Marker({ element: b }).setLngLat(centre).addTo(map);
 }
-let pintat = '';
+let pintat = '', veureRutes = true;
 function pintaMapa(siCanvia) {
   const detall = map.getZoom() >= ZOOM_DETALL;
-  const l = senseRutes() ? [] : actual ? [actual] : detall ? filtrades().filter(aLaVista) : filtrades();
+  const l = senseRutes() ? [] : actual ? [actual] : !veureRutes ? [] : detall ? filtrades().filter(aLaVista) : filtrades();
   // Agrupa els inicis que a la pantalla queden a menys de 55 píxels
   const grups = [];
   for (const r of l) {

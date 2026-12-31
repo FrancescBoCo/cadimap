@@ -129,13 +129,9 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 .clau span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:2px;background:var(--c);margin-right:4px}
 #sol-caixa{display:flex;gap:10px;align-items:center}
 #sol-caixa input{flex:1;accent-color:var(--verd-fosc)}
-#allaus-info ul{list-style:none;margin:0;padding:0}
-#allaus-info li{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}
-#allaus-info small{display:block;color:var(--gris)}
-#allaus-info a,.fitxa a{color:var(--verd-fosc)}
-.grau{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:5px;font-weight:800;border:1px solid #0003}
-.caducat{color:var(--vermell);font-weight:700}
 #capes-avis:empty{display:none}
+.fitxa a{color:var(--verd-fosc)}
+body.sense-rutes #l-rutes{display:none}
 .fitxa{font:14px/1.5 system-ui,sans-serif}
 .fitxa .aigua{color:#1a73e8;font-weight:600}
 @media (max-width:700px), (pointer:coarse) and (orientation:portrait){#menu-capes{left:10px;right:auto;top:calc(58px + env(safe-area-inset-top));max-height:42vh}}
