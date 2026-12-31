@@ -757,6 +757,7 @@ function mostraPunts() {
   if (pendentPunts) return;
   pendentPunts = setTimeout(() => { pendentPunts = 0; collocaPunts(); }, 150);
 }
+const capaRefugis = () => document.querySelector('#c-pois')?.checked && map.getZoom() >= 10;
 function collocaPunts() {
   if (!punts.length) return;
   const si = actual || $('#borto').getAttribute('aria-pressed') === 'true';
@@ -765,7 +766,7 @@ function collocaPunts() {
   // En vol baix només es mira cap endavant: es descarta el que queda darrere de la càmera
   const r = rumb * Math.PI / 180, ull = [c[0] - Math.sin(r) * 400 / (111320 * Math.cos(c[1] * Math.PI / 180)), c[1] - Math.cos(r) * 400 / 110540];
   const caixes = [], max = esMobil() ? 8 : 16;
-  const candidats = !si ? [] : punts.map(q => ({ q, d: Dades.metres(c, q.p) }))
+  const candidats = !si ? [] : punts.filter(q => !(q.ordre === 2 && capaRefugis())).map(q => ({ q, d: Dades.metres(c, q.p) }))
     .filter(({ q, d }) => d < (baix ? 14000 : 40000) && (!baix || Math.abs(((rumbCap(ull, q.p) - rumb + 540) % 360) - 180) < 50))
     .sort((x, y) => (x.q.ordre * 2500 + x.d) - (y.q.ordre * 2500 + y.d));
   const tria = new Set();

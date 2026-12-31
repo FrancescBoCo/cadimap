@@ -1,5 +1,5 @@
-// Capes de muntanya: refugis, aigua i aparcaments; pendents; sol i ombra; i perill d'allaus.
-const actives = { pois: false, pendent: false, sol: false, allaus: false };
+// Capes de muntanya: refugis, aigua i aparcaments; pendents; sol i ombra.
+const actives = { pois: false, pendent: false, sol: false };
 const posaLink = (href, text) => el('a', { href, textContent: text, target: '_blank', rel: 'noopener' });
 
 /* ---------- Relleu: alçades de cada tessel·la ---------- */
@@ -141,7 +141,25 @@ function carregaPois() {
     carregantPois = 0; avisCapes();
   });
 }
-const tots = () => [...new Map([...celsPois.values()].flat().map(f => [f.properties.id, f])).values()];
+// OpenStreetMap sovint té el mateix refugi dues vegades (el punt i l'edifici): se'n queda només el més complet
+const esRefugi = f => ['guardat', 'lliure'].includes(f.properties.tipus);
+const clauNom = f => f.properties.nom.normalize('NFD').replace(/\p{M}|refugi|forestal|lliure|guardat|xalet|[^a-z0-9]/giu, '').toLowerCase();
+const riquesa = f => (f.properties.tipus === 'guardat' ? 10 : 0) + (f.properties.nom ? 5 : 0) + Object.values(f.properties).filter(Boolean).length;
+let unics = null, celsUnics = 0;
+function tots() {
+  if (unics && celsUnics === celsPois.size) return unics;
+  const l = [...new Map([...celsPois.values()].flat().map(f => [f.properties.id, f])).values()];
+  const refugis = [];
+  for (const f of l.filter(esRefugi).sort((a, b) => riquesa(b) - riquesa(a))) {
+    const repetit = refugis.some(o => {
+      const d = Dades.metres(f.geometry.coordinates, o.geometry.coordinates);
+      return d < 40 || (d < 250 && (!f.properties.nom || clauNom(f) === clauNom(o)));
+    });
+    if (!repetit) refugis.push(f);
+  }
+  celsUnics = celsPois.size;
+  return unics = [...l.filter(f => !esRefugi(f)), ...refugis];
+}
 function pintaPois() {
   map.getSource('pois')?.setData({ type: 'FeatureCollection', features: tots() });
   etiquetaRefugis();
@@ -193,35 +211,6 @@ function fitxaPoi(f) {
   new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lloc).setDOMContent(caixa).addTo(map);
 }
 
-/* ---------- Perill d'allaus: butlletí oficial de l'ICGC ---------- */
-const GRAUS = [, ['Feble', '#ccff66'], ['Moderat', '#ffff00'], ['Marcat', '#ff9900'], ['Fort', '#ff3333'], ['Molt fort', '#990000']];
-const dia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-async function butlleti() {
-  const caixa = $('#allaus-info');
-  caixa.textContent = 'Carregant el butlletí…';
-  let l = null;
-  try {
-    const r = await fetch(`https://bpa.icgc.cat/api/apiext/butlletiglobal?values=${dia(new Date())};1`, { signal: AbortSignal.timeout(10000) });
-    l = (await r.json()).map(z => ({ nom: z.nom_zona, g1: +z.grau_perill_primari, g2: +z.grau_perill_secundari, valid: z.datavalidesabutlleti,
-      problemes: [...new Set((z.problems || []).map(p => p.tipus_situacio))].join(', ') }));
-    if (!l.length) throw new Error('buit');
-    try { localStorage.setItem('camins-butlleti', JSON.stringify(l)); } catch { /* sense emmagatzematge */ }
-  } catch (e) {
-    console.warn('Butlletí no disponible', e);
-    try { l = JSON.parse(localStorage.getItem('camins-butlleti')); } catch { l = null; }
-  }
-  const enllac = el('p', {}, posaLink('https://bpa.icgc.cat/', 'Llegeix el butlletí complet de l’ICGC →'));
-  if (!l?.length) return caixa.replaceChildren(el('p', { textContent: 'No s’ha pogut carregar el butlletí.' }), enllac);
-  const valid = l[0].valid, caducat = valid < dia(new Date());
-  caixa.replaceChildren(
-    el('p', { className: caducat ? 'caducat' : '', textContent: `${caducat ? 'ATENCIÓ, butlletí caducat. ' : ''}Vàlid per al ${valid.split('-').reverse().join('/')}` }),
-    el('ul', {}, ...l.map(z => {
-      const graus = [...new Set([z.g1, z.g2].filter(g => GRAUS[g]))];
-      return el('li', {}, ...graus.map(g => { const s = el('span', { className: 'grau', textContent: g }); s.style.background = GRAUS[g][1]; if (g === 5) s.style.color = '#fff'; return s; }),
-        el('span', {}, el('b', { textContent: z.nom }), el('small', { textContent: [graus.map(g => GRAUS[g][0]).join(' / ') || 'Sense grau', z.problemes].filter(Boolean).join(' · ') })));
-    })), enllac);
-}
-
 /* ---------- Menú i capes del mapa ---------- */
 function rasterTerreny(id, tiles, maxzoom, opacitat) {
   if (map.getSource(id)) return;
@@ -232,30 +221,28 @@ const mostra = (id, si) => map.getLayer(id) && map.setLayoutProperty(id, 'visibi
 function aplicaCapes() {
   if (!map.getLayer('vel')) return;
   if (actives.sol) rasterTerreny('sol', urlSol(), 12, 1);
-  if (actives.pendent || actives.allaus) rasterTerreny('pendent', ['terreny://pendent/{z}/{x}/{y}'], 13, .85);
+  if (actives.pendent) rasterTerreny('pendent', ['terreny://pendent/{z}/{x}/{y}'], 13, .85);
   if (actives.pois) capaPois();
   mostra('sol', actives.sol);
-  mostra('pendent', actives.pendent || actives.allaus);
+  mostra('pendent', actives.pendent);
   mostra('pois-serveis', actives.pois); mostra('pois-refugis', actives.pois);
   $('#sol-caixa').hidden = !actives.sol;
-  $('#llegenda-pendent').hidden = !(actives.pendent || actives.allaus);
-  $('#allaus-caixa').hidden = !actives.allaus;
+  $('#llegenda-pendent').hidden = !actives.pendent;
   $('#bcapes').setAttribute('aria-pressed', Object.values(actives).some(Boolean) || !$('#menu-capes').hidden);
-  carregaPois(); etiquetaRefugis(); avisCapes();
+  carregaPois(); etiquetaRefugis(); mostraPunts(); avisCapes();
 }
 function avisCapes() {
-  const z = map.getZoom(), terreny = actives.sol || actives.pendent || actives.allaus;
+  const z = map.getZoom(), terreny = actives.sol || actives.pendent;
   $('#capes-avis').textContent = carregantPois ? 'Carregant refugis…'
     : actives.pois && Date.now() - errorPois < 30000 ? 'No s’han pogut carregar els refugis. Torna-ho a provar.'
     : (actives.pois && z < 10) || (terreny && z < 9) ? 'Apropa’t per veure les capes'
     : actives.pois && z < 12.5 ? 'Apropa’t per veure fonts i aparcaments' : '';
 }
 $('#bcapes').onclick = () => { $('#menu-capes').hidden = !$('#menu-capes').hidden; aplicaCapes(); };
-for (const [id, nom] of [['#c-pois', 'pois'], ['#c-pendent', 'pendent'], ['#c-sol', 'sol'], ['#c-allaus', 'allaus']])
+for (const [id, nom] of [['#c-pois', 'pois'], ['#c-pendent', 'pendent'], ['#c-sol', 'sol']])
   $(id).onchange = e => {
     actives[nom] = e.target.checked;
     errorPois = 0;
-    if (nom === 'allaus' && actives.allaus) butlleti();
     aplicaCapes();
   };
 const ara = new Date(), minuts = ara.getHours() * 60 + Math.round(ara.getMinutes() / 30) * 30;
