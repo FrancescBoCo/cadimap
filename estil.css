@@ -142,3 +142,8 @@ body.sense-rutes #vista-llista>#obre-offline{display:block!important}
 @media (max-width:520px){#portada .cap{padding:20px}#portada .cap h2{font-size:48px}#portada .cap p{font-size:16px}}
 .peu-web{margin-top:20px;padding-top:16px;border-top:1px solid #d7e9da;text-align:center;font-size:14px}
 .peu-web a{color:var(--verd-fosc);font-weight:700}
+.fonts{margin-top:18px;font-size:13px;color:var(--gris)}
+.fonts summary{display:inline-block;cursor:pointer;color:var(--verd-fosc);font-weight:700;text-decoration:underline;min-height:32px}
+.fonts ul{margin:8px 0 0;padding-left:18px;line-height:1.5}
+.fonts li{margin-bottom:6px}
+.fonts a{color:var(--verd-fosc)}
