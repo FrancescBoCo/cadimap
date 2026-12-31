@@ -39,8 +39,17 @@ addEventListener('hashchange', () => {
   if (actual) $('#enrere').click();
   vesAZona();
 });
+// Els límits només orienten a la vista general: desapareixen en apropar-se un nivell
+function amagaContornAprop() {
+  const punts = (CONTORNS[zona()] || []).flat();
+  if (!punts.length || !map.getLayer('contorn')) return;
+  const x = punts.map(p => p[0]), y = punts.map(p => p[1]);
+  const vista = map.cameraForBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: marge() });
+  if (vista) for (const id of ['vel', 'contorn-fons', 'contorn', 'contorn-aprox']) map.setLayerZoomRange(id, 0, vista.zoom + 1);
+}
 function vesAZona() {
   map.getSource('contorn')?.setData(contorn(zona()));
+  amagaContornAprop();
   pinta();
   const l = ZONES[zona()]?.limits;
   if (l) map.fitBounds(l, { padding: marge(), pitch: 0, bearing: 0, duration: 0 });
@@ -187,6 +196,7 @@ const map = new maplibregl.Map({
     ]
   }
 });
+map.on('load', () => amagaContornAprop());
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
 if (!matchMedia('(max-width:700px)').matches) map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
