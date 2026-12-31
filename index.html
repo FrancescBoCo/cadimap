@@ -94,6 +94,20 @@
   </div>
 </aside>
 
+<div id="menu-capes" hidden>
+  <label><input type="checkbox" id="c-pois"> Refugis, aigua i aparcaments</label>
+  <label><input type="checkbox" id="c-pendent"> Pendents</label>
+  <p id="llegenda-pendent" class="clau" hidden><span style="--c:#f5cd00">30–35°</span><span style="--c:#f57c00">35–40°</span><span style="--c:#d7191c">40–45°</span><span style="--c:#8000a0">+45°</span></p>
+  <label><input type="checkbox" id="c-sol"> Sol i ombra (avui)</label>
+  <div id="sol-caixa" hidden><input type="range" id="sol-hora" min="420" max="1260" step="30" aria-label="Hora"><b id="sol-text"></b></div>
+  <label><input type="checkbox" id="c-allaus"> Perill d’allaus</label>
+  <div id="allaus-caixa" hidden>
+    <p><b>El mapa marca el terreny de 30° o més, on poden sortir allaus. No calcula el risc del dia en cada vessant.</b></p>
+    <div id="allaus-info"></div>
+  </div>
+  <p id="capes-avis" role="status"></p>
+</div>
+
 <div id="caminant" hidden>
   <p id="cam-dades" role="status"></p>
   <p id="cam-avis"></p>
@@ -108,6 +122,7 @@
   <button id="borto" aria-pressed="false">Foto aèria</button>
   <button id="bsend" aria-pressed="false">Senders</button>
   <p id="send-avis" role="status"></p>
+  <button id="bcapes" aria-pressed="false">Capes</button>
 </nav>
 
 <dialog id="offline">
@@ -115,7 +130,7 @@
   <p>Fes-ho amb wifi, abans de sortir. Es desa en aquest dispositiu el mapa topogràfic i el relleu de la zona on ets. Cada zona es descarrega a part.</p>
   <label><input type="radio" name="nivell" value="normal" checked> <b>Normal</b> <span id="mida-normal"></span></label>
   <label><input type="radio" name="nivell" value="max"> <b>Màxim detall</b> <span id="mida-max"></span></label>
-  <label><input type="checkbox" id="amb-camins" checked> Inclou els camins i senders (GR, PR i la resta; es veuen amb el botó «Senders»)</label>
+  <label><input type="checkbox" id="amb-camins" checked> Inclou els camins i senders i els refugis (botons «Senders» i «Capes»)</label>
   <label><input type="checkbox" id="amb-orto"> Inclou també la foto aèria (aprox. el doble)</label>
   <progress id="progres" value="0" max="1" hidden></progress>
   <p id="off-info"></p>
@@ -134,5 +149,6 @@
 <script src="app.js"></script>
 <script src="camina.js"></script>
 <script src="senders.js"></script>
+<script src="capes.js"></script>
 </body>
 </html>

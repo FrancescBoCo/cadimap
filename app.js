@@ -725,15 +725,15 @@ $('#baixa').onclick = async () => {
   await Promise.all(Array.from({ length: 4 }, treballador));
   let senseMarques = false;
   if ($('#amb-camins').checked && !ab.signal.aborted) {
-    $('#off-info').textContent = 'Desant els senders GR i PR…';
-    try { await baixaMarcats(ZONES[zona()]?.limits?.flat() || PARC, ab.signal); }
+    $('#off-info').textContent = 'Desant els senders GR i PR i els refugis…';
+    try { const l = ZONES[zona()]?.limits?.flat() || PARC; await baixaMarcats(l, ab.signal); await baixaPois(l, ab.signal); }
     catch (e) { senseMarques = !ab.signal.aborted; console.warn('Senders no descarregats', e); }
   }
   cancela = null; $('#baixa').textContent = 'Descarrega';
   $('#off-info').textContent = ple ? 'No queda espai al dispositiu. Prova el nivell Normal sense foto aèria.'
     : ab.signal.aborted ? 'Descàrrega cancel·lada.'
     : fallats ? `Han fallat ${fallats} fragments. Torna a prémer «Descarrega» per completar-los.`
-    : senseMarques ? 'El mapa s’ha desat, però els GR i PR no. Torna a prémer «Descarrega» d’aquí a una estona.'
+    : senseMarques ? 'El mapa s’ha desat, però els GR, PR o refugis no. Torna a prémer «Descarrega» d’aquí a una estona.'
     : 'Fet. Comprova-ho ara: activa el mode avió i torna a obrir la web.';
 };
 
