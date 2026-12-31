@@ -4,7 +4,8 @@ const ICGC = 'https://geoserveis.icgc.cat/servei/catalunya/';
 const CAPES = {
   topo: (z, x, y) => `${ICGC}mapa-base/wmts/topografic/MON3857NW/${z}/${x}/${y}.png`,
   orto: (z, x, y) => `${ICGC}mapa-base/wmts/orto/MON3857NW/${z}/${x}/${y}.png`,
-  dem: (z, x, y) => `${ICGC}contextmaps-terreny-5m-rgb/wmts/${z}/${x}/${y}.png`
+  dem: (z, x, y) => `${ICGC}contextmaps-terreny-5m-rgb/wmts/${z}/${x}/${y}.png`,
+  camins: (z, x, y) => `https://tiles.openfreemap.org/planet/desat/${z}/${x}/${y}.pbf`
 };
 const MEMORIA = 'cadi-mapes-v1';
 const PARC = [1.40, 42.17, 2.04, 42.40];
@@ -62,6 +63,15 @@ const COLORS = { 'Molt fàcil': '#1a9641', 'Fàcil': '#1a9641', 'Moderada': '#f2
 const RELLEU_MON = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 const clau = (capa, z, x, y) => CAPES[capa](z, x, y) + (capa === 'dem' ? '?relleu=2' : '');
 
+// OpenFreeMap publica les dades amb un número de versió a l'adreça, que canvia sovint
+let plantillaCamins = null;
+async function adreca(capa, z, x, y, signal) {
+  if (capa !== 'camins') return CAPES[capa](z, x, y);
+  plantillaCamins ||= fetch('https://tiles.openfreemap.org/planet', { signal }).then(r => r.json()).then(j => j.tiles[0])
+    .catch(e => { plantillaCamins = null; throw e; });
+  return (await plantillaCamins).replace('{z}', z).replace('{x}', x).replace('{y}', y);
+}
+
 async function pixels(buf, mida) {
   const img = await createImageBitmap(new Blob([buf]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const cv = new OffscreenCanvas(mida || img.width, mida || img.height), g = cv.getContext('2d', { willReadFrequently: true });
@@ -113,13 +123,13 @@ async function ampliaAntecessor(c, capa, z, x, y) {
 }
 
 async function tessella(capa, z, x, y, signal) {
-  const url = CAPES[capa](z, x, y), k = clau(capa, z, x, y), c = await memoria();
+  const k = clau(capa, z, x, y), c = await memoria();
   const desat = c && await c.match(k);
   if (desat) return desat.arrayBuffer();
   try {
     let buf = null;
     try {
-      const r = await fetch(url, { signal });
+      const r = await fetch(await adreca(capa, z, x, y, signal), { signal });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       buf = await r.arrayBuffer();
     } catch (e) {
@@ -129,7 +139,7 @@ async function tessella(capa, z, x, y, signal) {
     if (c) c.put(k, new Response(buf.slice(0), { headers: { 'Content-Type': 'image/png' } })).catch(() => {});
     return buf;
   } catch (e) {
-    const alt = c && await ampliaAntecessor(c, capa, z, x, y);
+    const alt = c && capa !== 'camins' && await ampliaAntecessor(c, capa, z, x, y);
     if (alt) return alt;
     throw e;
   }
@@ -630,10 +640,13 @@ $('#esborra-tot').onclick = async () => {
 };
 
 /* ---------- Descàrrega per fer servir sense dades ---------- */
-function pla(nivell, orto) {
+function pla(nivell, orto, camins) {
   const max = nivell === 'max';
-  const [o, s, e, n] = PARC;
-  const caixes = [PARC];
+  // El Cadí porta el seu rectangle i les rutes; les altres zones, els seus límits
+  const limits = ZONES[zona()]?.limits;
+  const caixa = limits ? limits.flat() : PARC;
+  const [o, s, e, n] = caixa;
+  const caixes = [caixa];
   const perCapa = new Map(); // clau -> [capa,z,x,y]
   const posa = (capa, z, x, y) => perCapa.set(`${capa}/${z}/${x}/${y}`, [capa, z, x, y]);
   const capes = orto ? ['topo', 'orto'] : ['topo'];
@@ -644,10 +657,11 @@ function pla(nivell, orto) {
   for (const c of caixes) {
     for (const capa of capes) for (let z = 8; z <= (max ? 15 : 14); z++) rectangle(capa, z, c);
     for (let z = 8; z <= 13; z++) rectangle('dem', z, c);
+    if (camins) for (let z = 11; z <= 14; z++) rectangle('camins', z, c);
   }
   // Al voltant de cada ruta: un nivell de detall més, i tot el necessari si surt del parc
   const fi = max ? 16 : 15;
-  for (const r of rutes) for (let d = 0; d <= r.dist + 100; d += 100) {
+  for (const r of limits ? [] : rutes) for (let d = 0; d <= r.dist + 100; d += 100) {
     const [lon, lat] = aDistancia(r, Math.min(d, r.dist)).p;
     const fora = lon < o || lon > e || lat < s || lat > n;
     for (const capa of [...capes, 'dem'])
@@ -658,16 +672,21 @@ function pla(nivell, orto) {
   }
   return [...perCapa.values()];
 }
-const PES = { topo: 0.1, orto: 0.12, dem: 0.3 }; // MB per tessel·la, estimació
+const PES = { topo: 0.1, orto: 0.12, dem: 0.3, camins: 0.04 }; // MB per tessel·la, estimació
 function estimacio() {
   for (const n of ['normal', 'max']) {
-    const mb = pla(n, $('#amb-orto').checked).reduce((s, t) => s + PES[t[0]], 0);
+    const mb = pla(n, $('#amb-orto').checked, $('#amb-camins').checked).reduce((s, t) => s + PES[t[0]], 0);
     $('#mida-' + n).textContent = `(uns ${Math.round(mb / 10) * 10} MB)`;
   }
 }
 let cancela = null;
-$('#obre-offline').onclick = () => { estimacio(); $('#offline').showModal(); };
-$('#amb-orto').onchange = estimacio;
+$('#obre-offline').onclick = () => {
+  estimacio();
+  $('#off-zona').textContent = ZONES[zona()]?.nom || '';
+  $('#progres').hidden = true; $('#off-info').textContent = '';
+  $('#offline').showModal();
+};
+$('#amb-orto').onchange = $('#amb-camins').onchange = estimacio;
 $('#tanca-off').onclick = () => $('#offline').close();
 $('#offline').addEventListener('close', () => cancela?.abort());
 $('#baixa').onclick = async () => {
@@ -675,17 +694,17 @@ $('#baixa').onclick = async () => {
   const c = await memoria();
   if (!c) return $('#off-info').textContent = 'Aquest navegador no permet desar mapes. Obre la web amb https i fora del mode privat.';
   navigator.storage?.persist?.();
-  const llista = pla(document.querySelector('[name=nivell]:checked').value, $('#amb-orto').checked);
+  const llista = pla(document.querySelector('[name=nivell]:checked').value, $('#amb-orto').checked, $('#amb-camins').checked);
   const ab = cancela = new AbortController();
   const barra = $('#progres'); barra.hidden = false; barra.max = llista.length;
   $('#baixa').textContent = 'Cancel·la';
   let fets = 0, fallats = 0, i = 0, ple = false;
   const treballador = async () => {
     while (i < llista.length && !ab.signal.aborted) {
-      const [capa, z, x, y] = llista[i++], url = CAPES[capa](z, x, y), k = clau(capa, z, x, y);
+      const [capa, z, x, y] = llista[i++], k = clau(capa, z, x, y);
       try {
         if (!await c.match(k)) {
-          const r = await fetch(url, { signal: ab.signal });
+          const r = await fetch(await adreca(capa, z, x, y, ab.signal), { signal: ab.signal });
           if (capa === 'dem') {
             const buf = await completaRelleu(r.ok ? await r.arrayBuffer() : null, z, x, y, ab.signal);
             await c.put(k, new Response(buf, { headers: { 'Content-Type': 'image/png' } }));

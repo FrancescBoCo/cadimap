@@ -111,10 +111,11 @@
 </nav>
 
 <dialog id="offline">
-  <h2>Descarrega per usar sense connexió</h2>
-  <p>Fes-ho amb wifi, abans de sortir. Es desa en aquest dispositiu el mapa topogràfic i el relleu del parc i de les teves rutes.</p>
+  <h2>Descarrega <span id="off-zona"></span></h2>
+  <p>Fes-ho amb wifi, abans de sortir. Es desa en aquest dispositiu el mapa topogràfic i el relleu de la zona on ets. Cada zona es descarrega a part.</p>
   <label><input type="radio" name="nivell" value="normal" checked> <b>Normal</b> <span id="mida-normal"></span></label>
   <label><input type="radio" name="nivell" value="max"> <b>Màxim detall</b> <span id="mida-max"></span></label>
+  <label><input type="checkbox" id="amb-camins" checked> Inclou els camins i senders (botó «Senders»; les marques de GR i PR necessiten connexió)</label>
   <label><input type="checkbox" id="amb-orto"> Inclou també la foto aèria (aprox. el doble)</label>
   <progress id="progres" value="0" max="1" hidden></progress>
   <p id="off-info"></p>
